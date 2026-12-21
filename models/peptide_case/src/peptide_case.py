@@ -13,26 +13,31 @@ import build123d as bd
 from cad import model
 
 # --- Contents (mm). Hole = vial diameter + clearance. --------------------------
-VIAL30_HOLE = 37.0      # 30 ml serum vial, ~33-36 mm OD, ~73 mm tall
-VIAL10_HOLE = 25.5      # 10 ml serum vial, ~24 mm OD, ~50 mm tall
-VIAL3_HOLE = 18.0       # 3 ml serum vial,  ~16-17 mm OD, ~35-38 mm tall
+VIAL30_D, VIAL30_L = 37.0, 80.0   # 30 ml vial (~33-36 mm OD, ~73 mm long) lies on its side in a cradle
+VIAL10_HOLE, VIAL10_H = 25.5, 50.0  # 10 ml vial, ~24 mm OD, ~50 mm tall, stands
+VIAL3_HOLE, VIAL3_H = 18.0, 38.0    # 3 ml vial, ~16-17 mm OD, ~35-38 mm tall, stands
 VIAL3_PITCH = 22.0
-PAD_POCKET = (72.0, 36.0)   # alcohol prep pads standing on edge
-SYRINGE_BAY_DEPTH = 42.0    # front bay, full width, syringes lie flat
+PAD_POCKET = (40.0, 66.0)  # X, Y: prep pads (~60 x 30 mm) stand on their long edge, faces along X
+PAD_H = 30.0
+HOLD_GAP = 1.5             # lid ceiling / ribs above the vial tops
 
 # --- Shell ---------------------------------------------------------------------
-IW, ID = 186.0, 110.0       # interior width (X) and depth (Y)
+IW, ID = 202.0, 172.0       # interior width (X) and depth (Y); syringes run front to back
+VIAL_ZONE_W = 92.0          # left: vial deck; right: open syringe bay
 WALL = 2.4
 FLOOR = 2.4
-BASE_INNER_H = 45.0
-LID_INNER_H = 35.0
+VIAL_TOP = 50.0             # every standing vial's top, above the floor
+INNER_H = VIAL_TOP + HOLD_GAP
+BASE_INNER_H = 34.0
+LID_INNER_H = INNER_H - BASE_INNER_H
 CORNER_R = 6.0
 W, D = IW + 2 * WALL, ID + 2 * WALL
 RIM = FLOOR + BASE_INNER_H          # parting plane, from the base's underside
 LID_H = LID_INNER_H + FLOOR
 
-BLOCK_H = 25.0                      # vial holder deck height above the floor
-DEPTH30, DEPTH10, DEPTH3 = BLOCK_H, 22.0, 18.0
+BLOCK_H = 28.0                      # vial deck height above the floor
+DEPTH10 = BLOCK_H                   # 10 ml vials sit on the floor
+DEPTH3 = BLOCK_H - (VIAL_TOP - VIAL3_H)   # 3 ml holes shallower, so their tops meet the lid too
 
 TONGUE_H, TONGUE_T, TONGUE_GAP = 2.5, 1.0, 0.4
 
@@ -44,16 +49,19 @@ SCREW_L, HEAD_D, HEAD_H = 30.0, 5.5, 3.0
 CLEAR_D, PILOT_D = 3.4, 2.6
 CBORE_D, CBORE_DEPTH = 6.2, 3.4
 KN_A, KN_LID, KN_B, KN_GAP = 13.5, 9.0, 11.0, 0.5
-HINGE_OUTER_X = 70.0
+HINGE_OUTER_X = 82.0
 
 # --- Latches -------------------------------------------------------------------
-LATCH_X = 52.0
+LATCH_X = 62.0
 TAB_W, TAB_T, TAB_GAP = 22.0, 1.8, 1.9     # tab inner face sits TAB_GAP in front of the wall
 TAB_TOP = 12.0                             # tab joins the lid this far above the rim
 RIDGE_OUT, RIDGE_DROP = 1.5, 6.0           # catch ridge on the base: protrusion, depth below rim
 HOOK_IN = 1.3
 
 FO = -D / 2                                # front outer face, Y
+
+
+MIN_Z = (bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)
 
 
 def rounded_box(w, d, h, r, z0=0.0):
@@ -96,26 +104,31 @@ def base_body():
     shell += rounded_box(IW + 2 * TONGUE_T, ID + 2 * TONGUE_T, TONGUE_H, CORNER_R - WALL + TONGUE_T, RIM) - \
         rounded_box(IW, ID, TONGUE_H, CORNER_R - WALL, RIM)
 
-    # vial / pad deck behind the syringe bay
-    y_front = -ID / 2 + SYRINGE_BAY_DEPTH
-    deck = bd.Pos(0, (y_front + ID / 2) / 2, FLOOR) * bd.Box(IW + 0.2, ID / 2 - y_front + 0.1, BLOCK_H,
-                                                            align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
+    # vial / pad deck on the left; the syringe bay is the open floor to its right
+    x0, x1 = -IW / 2, -IW / 2 + VIAL_ZONE_W
+    deck = bd.Pos((x0 + x1) / 2 - 0.05, 0, FLOOR) * bd.Box(x1 - x0 + 0.1, ID + 0.1, BLOCK_H, align=MIN_Z)
     top = FLOOR + BLOCK_H
     cuts = []
-    y3 = y_front + 3 + VIAL3_HOLE / 2
-    for i in range(8):
-        x = (i - 3.5) * VIAL3_PITCH
-        cuts.append(bd.Pos(x, y3, top - DEPTH3) * bd.Cylinder(VIAL3_HOLE / 2, DEPTH3 + 1, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)))
-    yb = ID / 2 - 3 - VIAL30_HOLE / 2
-    x30 = -IW / 2 + 3 + VIAL30_HOLE / 2
-    cuts.append(bd.Pos(x30, yb, top - DEPTH30) * bd.Cylinder(VIAL30_HOLE / 2, DEPTH30 + 1, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)))
-    x10a = x30 + VIAL30_HOLE / 2 + 4 + VIAL10_HOLE / 2
-    x10b = x10a + VIAL10_HOLE + 4
-    for x in (x10a, x10b):
-        cuts.append(bd.Pos(x, yb, top - DEPTH10) * bd.Cylinder(VIAL10_HOLE / 2, DEPTH10 + 1, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)))
+    # column 1: 8 x 3 ml in a 2 x 4 grid, then the pad pocket
+    c1 = x0 + 3 + VIAL3_HOLE / 2
+    for i in range(2):
+        for j in range(4):
+            cuts.append(bd.Pos(c1 + i * VIAL3_PITCH, -ID / 2 + 3 + VIAL3_HOLE / 2 + j * VIAL3_PITCH, top - DEPTH3)
+                        * bd.Cylinder(VIAL3_HOLE / 2, DEPTH3 + 1, align=MIN_Z))
     pw, pd = PAD_POCKET
-    cuts.append(bd.Pos(IW / 2 - 3 - pw / 2, ID / 2 - 3 - pd / 2, FLOOR) *
-                bd.Box(pw, pd, BLOCK_H + 1, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)))
+    pcx, pcy = x0 + 3 + pw / 2, ID / 2 - 8 - pd / 2
+    cuts.append(bd.Pos(pcx, pcy, FLOOR) * bd.Box(pw, pd, BLOCK_H + 1, align=MIN_Z))
+    cuts.append(bd.Pos(pcx, pcy + pd / 2, FLOOR + 8) * bd.Cylinder(10, BLOCK_H, align=MIN_Z))   # finger notch
+    # column 2: the 30 ml cradle (vial lying front to back), then 2 x 10 ml
+    c2 = (x0 + 3 + pw + 4 + x1 - 3) / 2
+    y30 = -ID / 2 + 3 + VIAL30_L / 2
+    r30 = VIAL30_D / 2
+    cuts.append(bd.Pos(c2, y30, FLOOR + r30) * bd.Rot(90, 0, 0) * bd.Cylinder(r30, VIAL30_L))
+    cuts.append(bd.Pos(c2, y30, FLOOR + r30) * bd.Box(VIAL30_D, VIAL30_L, BLOCK_H, align=MIN_Z))
+    cuts.append(bd.Pos(c2 + 10, y30, FLOOR + 12) * bd.Box(VIAL30_D + 10 + 20, 24, BLOCK_H, align=MIN_Z))  # finger notch, open to the bay
+    for k in range(2):
+        y = -ID / 2 + 3 + VIAL30_L + 6 + VIAL10_HOLE / 2 + k * (VIAL10_HOLE + 4)
+        cuts.append(bd.Pos(c2, y, top - DEPTH10) * bd.Cylinder(VIAL10_HOLE / 2, DEPTH10 + 1, align=MIN_Z))
     for c in cuts:
         deck -= c
     body = shell + deck
@@ -150,6 +163,20 @@ def lid_body():
         _, l, _ = hinge_spans(side)
         lid += knuckle(*l, below=False)
         lid -= x_cyl(CLEAR_D / 2, min(l) - 0.1, max(l) + 0.1, AY, RIM)
+
+    # hold-down ribs: the ceiling keeps the standing vials in their holes; ribs reach the
+    # lying 30 ml vial and the pads
+    x0 = -IW / 2
+    pw, pd = PAD_POCKET
+    c2 = (x0 + 3 + pw + 4 + x0 + VIAL_ZONE_W - 3) / 2
+    ceil = FLOOR + INNER_H
+    y30 = -ID / 2 + 3 + VIAL30_L / 2
+    z30 = FLOOR + VIAL30_D - 1 + HOLD_GAP
+    lid += bd.Pos(c2, y30, z30) * bd.Box(3, VIAL30_L - 16, ceil - z30 + 0.5, align=MIN_Z)
+    zp = FLOOR + PAD_H + HOLD_GAP
+    pcy = ID / 2 - 8 - pd / 2
+    for dx in (-pw / 4, pw / 4):
+        lid += bd.Pos(x0 + 3 + pw / 2 + dx, pcy - 4, zp) * bd.Box(3, pd - 20, ceil - zp + 0.5, align=MIN_Z)
 
     zc = RIM - RIDGE_DROP
     ti, to = FO - TAB_GAP, FO - TAB_GAP - TAB_T       # tab inner / outer faces (Y)
