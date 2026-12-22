@@ -17,7 +17,8 @@ import build123d as bd
 from cad import model
 
 # --- Contents (mm). Hole = vial diameter + clearance. --------------------------
-VIAL30_D, VIAL30_L = 37.0, 80.0   # 30 ml vial (~33-36 mm OD, ~73 mm long) lies on its side in a cradle
+VIAL30_OD = 25.4                  # the 30 ml vial: 1 in diameter, 60 mm long, lying on its side
+VIAL30_D, VIAL30_L = 27.0, 63.0   # its cradle
 VIAL10_HOLE, VIAL10_H = 25.5, 50.0  # 3x 10 ml vial, ~24 mm OD, ~50 mm tall, stands
 VIAL3_HOLE, VIAL3_H = 18.0, 38.0    # 3 ml vial, ~16-17 mm OD, ~35-38 mm tall, stands
 VIAL3_PITCH = 22.0
@@ -209,7 +210,7 @@ def lid_body():
     c2 = (x0 + 3 + pw + 4 + x0 + VIAL_ZONE_W - 3) / 2
     ceil = FLOOR + INNER_H
     y30 = -ID / 2 + 3 + VIAL30_L / 2
-    z30 = FLOOR + VIAL30_D - 1 + HOLD_GAP
+    z30 = FLOOR + VIAL30_OD + HOLD_GAP
     lid += bd.Pos(c2, y30, z30) * bd.Box(3, VIAL30_L - 16, ceil - z30 + 0.5, align=MIN_Z)
     zp = FLOOR + PAD_H + HOLD_GAP
     pcy = ID / 2 - 8 - pd / 2
