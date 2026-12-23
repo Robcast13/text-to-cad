@@ -58,12 +58,14 @@ EAR_OUTER_X = 76.0          # outer face of the head ear, from the centre
 SWING_GAP = 0.4
 # --- Latch ---
 PIVOT_DZ, CATCH_DZ = -14.0, 6.5     # pivot below, catch screw above the parting plane
-PRELOAD = 0.3               # hook seat this much shorter than the screw spacing
+PRELOAD = 0.2               # hook seat this much shorter than the screw spacing
 CAM_BUMP = 0.2              # extra squeeze just before the seat: what keeps it shut
 LATCH_KR = 4.2
 ARM_T, ARM_IN = 3.0, 1.65
 HOOK_T = 3.6
-TAB_OUT = 4.5
+# finger lip: a hollow behind the latch's top edge that a fingertip hooks into and pulls outward
+GRIP_R, GRIP_FLOOR = 7.0, 3.2       # radius of the hollow, plastic left between it and the catch screw
+GRIP_OUT, LIP_T = 1.0, 3.0  # the hollow's centre outboard of the catch, thickness of the lip
 OPEN_MAX = 110.0
 # ===============================================================================
 
@@ -268,8 +270,13 @@ def latch_body(width=MID):
     r = SCREW_D / 2
     out = ARM_IN + ARM_T
     head = REACH + r + HOOK_T
-    prof = poly([(ARM_IN, 0), (out, 0), (out, REACH - 1.5), (out + TAB_OUT, REACH - 1.5 + TAB_OUT),
-                 (out + TAB_OUT, head), (-4.0, head), (-4.0, REACH), (ARM_IN, REACH)])
+    gy = REACH + r + GRIP_FLOOR + GRIP_R        # centre of the finger hollow, above the catch
+    hollow = [(GRIP_OUT + GRIP_R * math.sin(t), gy - GRIP_R * math.cos(t)) for t in (math.radians(5 * k) for k in range(18))]
+    (lip, tip), far = hollow[-1], hollow[-1][0] + LIP_T     # it ends upright, so a finger cannot slide off
+    prof = poly([(ARM_IN, 0), (out, 0), (out, REACH - 2), (far, REACH + 8), (far, tip - 1), (far - 1, tip)]
+                + hollow[::-1] + [(-1.5, head), (-4.0, head), (-4.0, REACH), (ARM_IN, REACH)])
+    for k in (9, 12, 15):                       # shallow grooves across the lip, for bite
+        prof -= bd.Pos(*hollow[k]) * bd.Circle(0.4)
     prof += bd.Circle(LATCH_KR)
     prof += poly([(0, 0), (out, 0), (out, 7), (ARM_IN, 7)])
     # what the catch screw needs: the cam path above it, the seat round it, free air below

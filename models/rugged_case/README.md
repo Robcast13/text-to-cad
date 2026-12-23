@@ -1,7 +1,7 @@
 # Rugged vial case
 
 A low, ribbed case for 8x 3 ml and 3x 10 ml vials standing up, one 30 ml vial lying down, about 20
-alcohol pads on edge and 16 sealed syringe packages lying flat. Outside: 209 x 193 x 59 mm over the
+alcohol pads on edge and 16 sealed syringe packages lying flat. Outside: 209 x 195 x 59 mm over the
 ribs, hinges and latches. It needs six M3 x 30 mm socket cap screws and a 2 mm foam sheet.
 
 The look follows the "Peptide Case" by MFP on MakerWorld (model 3366148); the geometry is drawn from
@@ -25,21 +25,22 @@ PETG, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 15% gyroid infill (latches 100%), n
 
 1. Hinges: hold the lid on the base and drive one screw into each from the outer end, the one with
    the wide head pocket. The narrow hole at the other end is where the screw cuts its thread.
-2. Pivots: put a latch between each lower pair of front ears, hook up and tab outward, and drive a
+2. Pivots: put a latch between each lower pair of front ears, hook up and finger lip outward, and drive a
    screw in from the outer end.
 3. Catches: drive a screw through each upper pair of front ears.
 4. Stop when each head touches the bottom of its pocket. More torque only strips the plastic.
 5. Cut the foam to 192 x 156 mm, round its corners, and stick it inside the lid.
 
 Lay the 30 ml vial with its cap towards the front: the bay under it is for your fingers.
-Close: swing both latches up until they click. Open: push the tab outward with a thumb.
+Close: swing both latches up until they click. Open: hook a fingertip into the hollow behind the latch's top lip and pull outward.
 
 ## If a fit is off
 
 | What you feel | Change |
 |---|---|
 | Vials tight or loose in the pockets | `POCKET_CLEAR` (0.6) |
-| Latch too stiff to close, or lid not pulled tight | `PRELOAD` (0.3), 0.1 at a time |
+| Latch too stiff to close, or lid not pulled tight | `PRELOAD` (0.2), 0.05 at a time |
+| Finger hollow too small or too deep | `GRIP_R` (7) |
 | Latch closes but pops open too easily | `CAM_BUMP` (0.2) up |
 | Screw will not bite, or is very hard to drive | `THREAD_D` (2.8) down or up by 0.1 |
 | Hinge or latch rubs at its sides | `SIDE_GAP` (0.3) |

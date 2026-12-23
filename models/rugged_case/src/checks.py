@@ -104,6 +104,17 @@ def latch_():
         touching = [b for b in bite if b[1] > EPS]
         say(bool(touching) and touching[0][0] == 0 and touching[-1][0] < 16,
             f"latch {side:+d} meets the catch screw only in the snap: (deg, mm3) {touching}")
+    # a fingertip (13 mm thick, 15 mm wide) reaches down behind the lip, and the lip then holds it
+    x = sum(v.spans(1)[1]) / 2
+    y = v.wall_y(False, v.LATCH_S, v.D)
+    at = v.PIVOT_Z + v.REACH + v.SCREW_D / 2 + v.GRIP_FLOOR + v.GRIP_R
+    def finger(dy):
+        c = (x, y - v.GRIP_OUT - dy, at)
+        return bd.Pos(*c) * bd.Rot(0, 90, 0) * bd.Cylinder(6.5, 15) + bd.Pos(c[0], c[1], c[2] + 10) * bd.Box(15, 13, 20)
+    p = v.place_latch(latch, 1, 0, v.D)
+    hit = [round(vol(finger(0), s), 2) for s in (p, lid, base)]
+    say(max(hit) < EPS, f"a 13 mm fingertip fits between the lid and the lip {hit}")
+    say(vol(finger(2), p) > 20, "pulled outward, that fingertip bears on the lip")
     # how far the screw must give, by moving it down until the hook clears it
     c, out = catch_screws()[0], {}
     for a in (0, 2, 4, 4.7, 5.5, 7):
