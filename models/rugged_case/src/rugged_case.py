@@ -23,7 +23,8 @@ SYR_ACROSS, SYR_TIERS = 4, 4                # packages side by side, stacked fla
 POCKET_CLEAR = 0.6          # pocket diameter = vial OD + this
 POCKET_WALL = 1.6
 FOAM_T = 2.0                # foam sheet under the lid
-DECK_H = 34.0               # vial deck above the floor
+V3_PRESS = 1.0              # the 3 ml vials stand this far into the foam, so the lid holds them down
+DECK_H = 32.0               # vial deck above the floor
 CORNER_SLACK = 3.3          # keeps the square packages off the round corners
 # --- Body ---
 WALL, FLOOR, LID_TOP = 3.0, 2.4, 2.4
@@ -82,7 +83,7 @@ W, D = IW + 2 * WALL, ID + 2 * WALL
 RIM = FLOOR + BASE_IN
 LID_H = LID_IN + LID_TOP
 TOP = RIM + LID_H
-VIAL_TOP = TOP - LID_TOP - FOAM_T           # every vial ends here, under the foam
+VIAL_TOP = TOP - LID_TOP - FOAM_T           # the vials end here, under the foam
 CRADLE_TOP = RIM - 1.0                      # the walls beside the lying vial, close to its axis
 HINGE_S = BAND_OUT + SWING_GAP + EAR_R      # hinge axis outboard of the wall
 LATCH_S = BAND_OUT + EAR_R                  # pivot and catch axes outboard of the wall
@@ -235,7 +236,7 @@ def base_body():
     deck = block(-1, IW + 1, -1, ZONE, FLOOR - 0.5, top) + block(COL_X - POCKET_WALL, IW + 1, -1, ID + 1, FLOOR - 0.5, top)
     deck += block(CRADLE_X - POCKET_WALL, IW + 1, V30_Y - POCKET_WALL, PAD_Y, FLOOR, CRADLE_TOP)
     deck &= rbox(IW + 1, ID + 1, 100, INNER_R + 0.5, 0)
-    for pos, dia, h in ((POS3, V3_D, V3_H), (POS10, V10_D, V10_H)):
+    for pos, dia, h in ((POS3, V3_D, V3_H - V3_PRESS), (POS10, V10_D, V10_H)):
         for p in pos:
             deck -= cyl(dia + POCKET_CLEAR, 100, *world(*p), VIAL_TOP - h)
     # the 30 ml vial's cradle, open above its axis
@@ -334,7 +335,7 @@ def contents():
         items.append(shape)
     for pos, dia, h, n, c in ((POS3, V3_D, V3_H, "3ml", "#7fb4d6"), (POS10, V10_D, V10_H, "10ml", "#5fa777")):
         for i, p in enumerate(pos):
-            add(cyl(dia, h, *world(*p), VIAL_TOP - h), f"vial_{n}_{i + 1}", c)
+            add(cyl(dia, h, *world(*p), VIAL_TOP - h + (V3_PRESS if n == "3ml" else 0)), f"vial_{n}_{i + 1}", c)
     add(lying(V30_D, V30_Y + 0.4, V30_H), "vial_30ml", "#c96f52")
     x, t = PAD_X, PAD_N * PAD_T / 2
     add(block(x - t, x + t, PAD_Y + 0.5, PAD_Y + 0.5 + PAD_W, FLOOR, FLOOR + PAD_W), "alcohol_pads", "#d8cf7c")
@@ -347,8 +348,8 @@ def contents():
     return items
 
 
-def foam():
-    f = rbox(IW - 1, ID - 1, FOAM_T, INNER_R - 0.5, TOP - LID_TOP - FOAM_T)
+def foam(squash=0.0):
+    f = rbox(IW - 1, ID - 1, FOAM_T - squash, INNER_R - 0.5, TOP - LID_TOP - FOAM_T + squash)
     f.label, f.color = "foam", "#8b8f94"
     return f
 

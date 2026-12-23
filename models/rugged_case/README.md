@@ -45,4 +45,5 @@ Close: swing both latches up until they click. Open: hook a fingertip into the h
 | Screw will not bite, or is very hard to drive | `THREAD_D` (2.8) down or up by 0.1 |
 | Hinge or latch rubs at its sides | `SIDE_GAP` (0.3) |
 | Lid tongue binds in its groove | `TONGUE_GAP` (0.3) |
+| 3 ml vials rattle, or hold the lid up | `V3_PRESS` (1.0) up or down |
 | Other foam | `FOAM_T` (2.0) |

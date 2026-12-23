@@ -52,7 +52,7 @@ def fit():
     items = v.contents()
     hits = [(a.label, b.label) for a, b in itertools.combinations(items, 2) if vol(a, b) > EPS]
     say(not hits, f"{len(items)} items clear of each other {hits}")
-    for name, part in (("base", base), ("lid", lid), ("foam", v.foam())):
+    for name, part in (("base", base), ("lid", lid), ("foam, pressed 1 mm", v.foam(v.V3_PRESS))):
         hits = [(i.label, round(vol(i, part), 2)) for i in items if vol(i, part) > EPS]
         say(not hits, f"items clear of the {name}, lid closed {hits}")
     say(vol(base, lid) < EPS, "lid and base touch at the rim without overlap")
@@ -61,7 +61,7 @@ def fit():
     for i in vials[:1] + vials[len(v.POS3):len(v.POS3) + 1] + vials[-1:]:
         b = i.bounding_box()
         up = b.max.Z - (v.FLOOR + v.DECK_H)
-        say(up >= 12 and abs(ceiling - b.max.Z - v.FOAM_T) < 0.01, f"{i.label}: {up:.0f} mm to grip, "
+        say(up >= 12 and abs(ceiling - b.max.Z - v.FOAM_T + (v.V3_PRESS if "3ml" in i.label else 0)) < 0.01, f"{i.label}: {up:.0f} mm to grip, "
             f"{v.FLOOR + v.DECK_H - b.min.Z:.0f} mm in its pocket, {ceiling - b.max.Z:.1f} mm to the lid (foam {v.FOAM_T})")
     holes = [(p, v.V3_D + v.POCKET_CLEAR) for p in v.POS3] + [(p, v.V10_D + v.POCKET_CLEAR) for p in v.POS10]
     w = min(math.dist(p, q) - (d + e) / 2 for (p, d), (q, e) in itertools.combinations(holes, 2))
@@ -80,7 +80,7 @@ def fit():
 def lid_():
     still = [("base", base)] + [(s.label, s) for s in fixed_screws()] + \
             [(f"latch {s:+d}", v.place_latch(latch, s, 120, v.D)) for s in (1, -1)] + [(i.label, i) for i in v.contents()]
-    moving = [("lid", lid), ("foam", v.foam())] + [(s.label, s) for s in catch_screws()]
+    moving = [("lid", lid), ("foam", v.foam(v.V3_PRESS))] + [(s.label, s) for s in catch_screws()]
     steps = [0, 0.5, 1, 2, 3, 5, 8, 12, 20, 30, 45, 60, 75, 90, 100, 110]
     hits = []
     for a in steps:
