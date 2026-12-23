@@ -36,17 +36,24 @@ RIBS_Y = (-52.0, -36.0, 36.0, 52.0)         # on both ends
 RIBS_X = (-9.0, 9.0)        # front and back, between the hinges and the latches
 TONGUE_IN, TONGUE_T, TONGUE_H, TONGUE_GAP = 2.0, 1.8, 2.5, 0.3  # tongue: from the inside face
 # --- Layout: (x from left wall, y from back wall) ---
-POS10 = [(13.3 + 26.4 * i, 13.0) for i in range(3)]
-POS3 = [(88.9 + 18.5 * i, 9.4) for i in range(4)] + [(x, y) for y in (9.4, 27.8) for x in (165.0, 183.6)]
-ZONE = 33.3                 # depth of the vial deck behind the syringes
+# Behind the syringes the vials nest in two staggered rows, the 10 ml ones placed by a packing search
+# (pocket radii 8.3 and 11.1, at least 1.6 mm of wall); a line of them goes on down the side, past the 30 ml and the pads.
+POS10 = [(11.5, 21.3), (153.2, 11.5), (184.09, 27.5)]
+BACK3 = [(28.38, 8.7), (38.19, 24.1), (48.01, 8.7), (57.82, 24.1), (67.64, 8.7), (77.45, 24.1),
+        (87.26, 8.7), (97.07, 24.1), (106.88, 8.7), (116.7, 24.1), (126.51, 8.7), (136.32, 24.1),
+        (163.18, 30.04), (174.56, 8.71), (193.6, 8.7)]
+ZONE = 34.0                 # depth of the vial deck behind the syringes
 COL_X = CORNER_SLACK + SYR_L + 0.8 + POCKET_WALL     # the right-hand column starts here
-COL_W = 38.2                # two 3 ml pockets side by side
+COL_W = 47.3                # one 3 ml pocket, then the 30 ml vial or the pads
 IW = COL_X + COL_W
-V30_BAY = 20.0              # finger bay under the lying vial's cap end (the front)
+V30_BAY = 20.0              # finger bay at the lying vial's cap end
 V30_Y = 40.2                # where the lying vial's cradle starts
 PAD_Y = V30_Y + V30_H + 0.8 + POCKET_WALL
 ID = PAD_Y + PAD_W + 2.6
-NOTCH_X, NOTCH_D = (88.0, 144.0), 13.0      # finger bay behind the syringes
+CRADLE_X = COL_X + V3_D + POCKET_CLEAR + POCKET_WALL     # right of this: the 30 ml vial and the pads
+SIDE3 = [(COL_X + 8.3, 48.5 + 20.1 * i) for i in range(6)]
+POS3 = BACK3 + SIDE3
+PAD_X = CRADLE_X + (PAD_N * PAD_T + 1) / 2      # middle of the pad stack, clear of the round corner
 # --- Screws: M3 x 30 socket cap ---
 SCREW_L, SCREW_D, HEAD_D, HEAD_H = 30.0, 3.0, 5.5, 3.0
 CLEAR_D, THREAD_D = 3.4, 2.8
@@ -214,7 +221,7 @@ def block(x0, x1, y0, y1, z0, z1):
     return bd.Pos((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z0) * bd.Box(b[0] - a[0], a[1] - b[1], z1 - z0, align=MIN_Z)
 
 
-V30_AXIS = (COL_X + COL_W / 2, VIAL_TOP - V30_D / 2)         # layout x, z
+V30_AXIS = ((CRADLE_X + IW) / 2, VIAL_TOP - V30_D / 2)         # layout x, z
 
 
 def lying(dia, y0, length):
@@ -226,7 +233,7 @@ def lying(dia, y0, length):
 def base_body():
     top = FLOOR + DECK_H
     deck = block(-1, IW + 1, -1, ZONE, FLOOR - 0.5, top) + block(COL_X - POCKET_WALL, IW + 1, -1, ID + 1, FLOOR - 0.5, top)
-    deck += block(COL_X - POCKET_WALL, IW + 1, V30_Y - POCKET_WALL, PAD_Y, FLOOR, CRADLE_TOP)
+    deck += block(CRADLE_X - POCKET_WALL, IW + 1, V30_Y - POCKET_WALL, PAD_Y, FLOOR, CRADLE_TOP)
     deck &= rbox(IW + 1, ID + 1, 100, INNER_R + 0.5, 0)
     for pos, dia, h in ((POS3, V3_D, V3_H), (POS10, V10_D, V10_H)):
         for p in pos:
@@ -238,12 +245,10 @@ def base_body():
     deck -= block(x - d30 / 2, x + d30 / 2, V30_Y, V30_Y + V30_H + 0.8, V30_AXIS[1], 100)
     end = V30_Y + V30_H + 0.8
     deck -= block(x - d30 / 2, x + d30 / 2, end - V30_BAY, end, FLOOR + 3, 100)
-    deck -= block(COL_X, IW + 2, end - V30_BAY, end, FLOOR + 16, 100)       # and beside the cap
-    # the pad slot, with finger room on both sides of the middle
+    deck -= block(CRADLE_X, IW + 2, end - V30_BAY, end, FLOOR + 16, 100)    # and beside the cap
+    # the pad slot; the pads stand well proud of it
     t = PAD_N * PAD_T + 1
-    deck -= block(x - t / 2, x + t / 2, PAD_Y, ID + 2, FLOOR, 100)
-    deck -= block(COL_X, IW + 2, PAD_Y + PAD_W / 2 - 11, PAD_Y + PAD_W / 2 + 11, FLOOR + 10, 100)
-    deck -= block(*NOTCH_X, ZONE - NOTCH_D, ZONE + 1, FLOOR, 100)
+    deck -= block(PAD_X - t / 2, PAD_X + t / 2, PAD_Y, ID + 2, FLOOR, 100)
     body = base_shell(IW, ID, 0, (1, -1), EAR_OUTER_X, ribs(BASE_RIB, W)) + deck
     body.label, body.color = "base", "#3b4046"
     return body
@@ -331,7 +336,7 @@ def contents():
         for i, p in enumerate(pos):
             add(cyl(dia, h, *world(*p), VIAL_TOP - h), f"vial_{n}_{i + 1}", c)
     add(lying(V30_D, V30_Y + 0.4, V30_H), "vial_30ml", "#c96f52")
-    x, t = V30_AXIS[0], PAD_N * PAD_T / 2
+    x, t = PAD_X, PAD_N * PAD_T / 2
     add(block(x - t, x + t, PAD_Y + 0.5, PAD_Y + 0.5 + PAD_W, FLOOR, FLOOR + PAD_W), "alcohol_pads", "#d8cf7c")
     y0 = ID - CORNER_SLACK - SYR_ACROSS * SYR_W
     for k in range(SYR_TIERS):

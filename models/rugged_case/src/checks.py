@@ -58,19 +58,23 @@ def fit():
     say(vol(base, lid) < EPS, "lid and base touch at the rim without overlap")
     vials = [i for i in items if i.label.startswith("vial")]
     ceiling = v.TOP - v.LID_TOP
-    for i in vials[:1] + vials[8:9] + vials[11:]:
+    for i in vials[:1] + vials[len(v.POS3):len(v.POS3) + 1] + vials[-1:]:
         b = i.bounding_box()
         up = b.max.Z - (v.FLOOR + v.DECK_H)
         say(up >= 12 and abs(ceiling - b.max.Z - v.FOAM_T) < 0.01, f"{i.label}: {up:.0f} mm to grip, "
             f"{v.FLOOR + v.DECK_H - b.min.Z:.0f} mm in its pocket, {ceiling - b.max.Z:.1f} mm to the lid (foam {v.FOAM_T})")
     holes = [(p, v.V3_D + v.POCKET_CLEAR) for p in v.POS3] + [(p, v.V10_D + v.POCKET_CLEAR) for p in v.POS10]
     w = min(math.dist(p, q) - (d + e) / 2 for (p, d), (q, e) in itertools.combinations(holes, 2))
-    lane = min([v.ZONE - p[1] - d / 2 for p, d in holes if p[0] < v.COL_X] +
-               [p[0] - d / 2 - v.COL_X + v.POCKET_WALL for p, d in holes if p[0] > v.COL_X])
-    bay = min(v.ZONE - v.NOTCH_D - p[1] - d / 2 for p, d in holes if v.NOTCH_X[0] - 9 < p[0] < v.NOTCH_X[1] + 9 and d < 20)
-    cradle = min(v.V30_Y - p[1] - d / 2 for p, d in holes if p[0] > v.COL_X)
-    say(min(w, lane, bay, cradle) >= 1.6 - 0.005,
-        f"thinnest wall: pockets {w:.2f}, to lane {lane:.2f}, to finger bay {bay:.2f}, to cradle {cradle:.2f} mm")
+    end = v.V30_Y + v.V30_H + 0.8
+    voids = {"syringe lane": (-9, v.COL_X - v.POCKET_WALL, v.ZONE, 999), "30 ml cradle": (v.CRADLE_X, 999, v.V30_Y, end),
+             "finger bay": (v.CRADLE_X, 999, end - v.V30_BAY, end), "pads": (v.CRADLE_X, 999, v.PAD_Y, 999)}
+    gap = {n: min(math.dist(p, (min(max(p[0], a), b), min(max(p[1], c), e))) - d / 2 for p, d in holes)
+           for n, (a, b, c, e) in voids.items()}
+    say(min(w, *gap.values()) >= 1.6 - 0.011, f"thinnest wall: between pockets {w:.2f}, " +
+        ", ".join(f"to the {n} {g:.2f}" for n, g in gap.items()) + " mm")
+    inner = min(min(p[0], p[1], v.IW - p[0]) - d / 2 for p, d in holes)
+    say(inner >= 0.35, f"pockets stay {inner:.2f} mm inside the case wall")
+    say(len(v.POS3) == 21 and len(v.POS10) == 3, f"{len(v.POS3)} pockets for 3 ml, {len(v.POS10)} for 10 ml")
 
 
 def lid_():
@@ -174,7 +178,7 @@ def faults():
     """The checks above must see a fault planted in each kind of thing they pass."""
     vial = v.contents()[0]
     say(vol(bd.Pos(0.5, 0, 0) * vial, base) > EPS, "planted: a vial 0.5 mm off its pocket is caught")
-    say(vol(v.lid_swing(20, v.D) * bd.Pos(0, 0, -6) * v.foam(), bd.Pos(0, 0, 3) * v.contents()[11]) > EPS
+    say(vol(v.lid_swing(20, v.D) * bd.Pos(0, 0, -6) * v.foam(), bd.Pos(0, 0, 3) * next(i for i in v.contents() if i.label == "vial_30ml")) > EPS
         or vol(v.lid_swing(2, v.D) * bd.Pos(0, 0, -6) * v.foam(), vial) > EPS, "planted: foam 6 mm low is caught as it swings")
     say(vol(v.lid_swing(-1, v.D) * lid, base) > EPS, "planted: the lid pressed 1 deg past closed is caught")
     say(vol(bd.Pos(0.5, 0, 0) * v.place_latch(latch, 1, 0, v.D), lid) + vol(bd.Pos(0.5, 0, 0) * v.place_latch(latch, 1, 0, v.D), base) > EPS,

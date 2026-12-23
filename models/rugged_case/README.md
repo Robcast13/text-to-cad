@@ -1,7 +1,7 @@
 # Rugged vial case
 
-A low, ribbed case for 8x 3 ml and 3x 10 ml vials standing up, one 30 ml vial lying down, about 20
-alcohol pads on edge and 16 sealed syringe packages lying flat. Outside: 209 x 195 x 61 mm over the
+A low, ribbed case for 21x 3 ml and 3x 10 ml vials standing up, one 30 ml vial lying down, about 20
+alcohol pads on edge and 16 sealed syringe packages lying flat. Outside: 218 x 195 x 61 mm over the
 ribs, hinges and latches. It needs six M3 x 30 mm socket cap screws and a 2 mm foam sheet.
 
 The look follows the "Peptide Case" by MFP on MakerWorld (model 3366148); the geometry is drawn from
@@ -29,7 +29,7 @@ PETG, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 15% gyroid infill (latches 100%), n
    screw in from the outer end.
 3. Catches: drive a screw through each upper pair of front ears.
 4. Stop when each head touches the bottom of its pocket. More torque only strips the plastic.
-5. Cut the foam to 192 x 156 mm, round its corners, and stick it inside the lid.
+5. Cut the foam to 202 x 156 mm, round its corners, and stick it inside the lid.
 
 Lay the 30 ml vial with its cap towards the front: the bay under it is for your fingers.
 Close: swing both latches up until they click. Open: hook a fingertip into the hollow behind the latch's top lip and pull outward.
