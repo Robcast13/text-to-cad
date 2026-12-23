@@ -74,6 +74,13 @@ def fit():
         ", ".join(f"to the {n} {g:.2f}" for n, g in gap.items()) + " mm")
     inner = min(min(p[0], p[1], v.IW - p[0]) - d / 2 for p, d in holes)
     say(inner >= 0.35, f"pockets stay {inner:.2f} mm inside the case wall")
+    caps = [(p, v.CAP3_D) for p in v.POS3] + [(p, v.CAP10_D) for p in v.POS10]
+    c = min(math.dist(p, q) - (d + e) / 2 for (p, d), (q, e) in itertools.combinations(caps, 2))
+    say(c >= 0.4, f"push-on caps {v.CAP3_D:.0f} and {v.CAP10_D:.0f} mm wide clear each other by {c:.2f} mm")
+    pads = next(i for i in items if i.label == "alcohol_pads").bounding_box()
+    say(pads.size.Y > pads.size.Z and 0.5 <= v.VIAL_TOP - pads.max.Z <= 3,
+        f"pads lie on the long edge ({pads.size.Y:.0f} along, {pads.size.Z:.0f} up), {v.VIAL_TOP - pads.max.Z:.1f} mm under the foam, "
+        f"{pads.max.Z - v.FLOOR - v.DECK_H:.0f} mm to grip")
     say(len(v.POS3) == 21 and len(v.POS10) == 3, f"{len(v.POS3)} pockets for 3 ml, {len(v.POS10)} for 10 ml")
 
 

@@ -1,7 +1,7 @@
 # Rugged vial case
 
 A low, ribbed case for 21x 3 ml and 3x 10 ml vials standing up, one 30 ml vial lying down, about 20
-alcohol pads on edge and 16 sealed syringe packages lying flat. Outside: 218 x 195 x 61 mm over the
+alcohol pads on their long edge and 16 sealed syringe packages lying flat. Outside: 218 x 198 x 61 mm over the
 ribs, hinges and latches. It needs six M3 x 30 mm socket cap screws and a 2 mm foam sheet.
 
 The look follows the "Peptide Case" by MFP on MakerWorld (model 3366148); the geometry is drawn from
@@ -29,7 +29,7 @@ PETG, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 15% gyroid infill (latches 100%), n
    screw in from the outer end.
 3. Catches: drive a screw through each upper pair of front ears.
 4. Stop when each head touches the bottom of its pocket. More torque only strips the plastic.
-5. Cut the foam to 202 x 156 mm, round its corners, and stick it inside the lid.
+5. Cut the foam to 202 x 159 mm, round its corners, and stick it inside the lid.
 
 Lay the 30 ml vial with its cap towards the front: the bay under it is for your fingers.
 Close: swing both latches up until they click. Open: hook a fingertip into the hollow behind the latch's top lip and pull outward.
@@ -45,5 +45,5 @@ Close: swing both latches up until they click. Open: hook a fingertip into the h
 | Screw will not bite, or is very hard to drive | `THREAD_D` (2.8) down or up by 0.1 |
 | Hinge or latch rubs at its sides | `SIDE_GAP` (0.3) |
 | Lid tongue binds in its groove | `TONGUE_GAP` (0.3) |
-| 3 ml vials rattle, or hold the lid up | `V3_PRESS` (1.0) up or down |
+| 3 ml vials rattle, or hold the lid up | `V3_H` (37, with a cap on) down or up |
 | Other foam | `FOAM_T` (2.0) |

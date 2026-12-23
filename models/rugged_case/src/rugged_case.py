@@ -1,4 +1,4 @@
-"""Rugged vial case: 8x 3 ml and 3x 10 ml vials upright, 1x 30 ml vial lying down, alcohol pads
+"""Rugged vial case: 21x 3 ml and 3x 10 ml vials upright, 1x 30 ml vial lying down, alcohol pads
 on edge and 16 sealed syringe packages lying flat. Rounded shell with a thick rim band, ribs, and
 a tongue and groove lid. Six M3 x 30 socket cap screws: a pin in each of two hinges, and a pivot
 and a catch for each of two latches. FDM, PETG.
@@ -13,10 +13,10 @@ from cad import model
 
 # =============================== PARAMETERS (mm) ===============================
 # --- Contents: outside diameter over the glass, height ---
-V3_D, V3_H = 16.0, 35.0
+V3_D, V3_H = 16.0, 37.0                    # 35 bare, about 2 more with a push-on cap
 V10_D, V10_H = 21.6, 54.0                   # measured about 21-22 x 53, screw cap on
 V30_D, V30_H = 27.4, 60.5                   # measured about 27 x 60, cap on; lies along Y
-PAD_W, PAD_T, PAD_N = 52.0, 1.2, 20         # alcohol pad packet (square), thickness, count
+PAD_L, PAD_H, PAD_T, PAD_N = 55.0, 47.0, 1.2, 20    # alcohol pad packet: long edge down, short edge up
 SYR_L, SYR_W, SYR_T = 150.0, 30.0, 12.0     # one sealed syringe package
 SYR_ACROSS, SYR_TIERS = 4, 4                # packages side by side, stacked flat
 # --- Fits ---
@@ -24,7 +24,9 @@ POCKET_CLEAR = 0.6          # pocket diameter = vial OD + this
 POCKET_WALL = 1.6
 FOAM_T = 2.0                # foam sheet under the lid
 V3_PRESS = 1.0              # the 3 ml vials stand this far into the foam, so the lid holds them down
-DECK_H = 32.0               # vial deck above the floor
+DECK_H = 30.0               # vial deck above the floor
+PAD_LIFT = 5.0              # the pad slot's floor is raised this much, so the pads stand up to the foam
+CAP3_D, CAP10_D = 17.0, 24.0                # push-on caps, wider than the glass (estimated from a photo)
 CORNER_SLACK = 3.3          # keeps the square packages off the round corners
 # --- Body ---
 WALL, FLOOR, LID_TOP = 3.0, 2.4, 2.4
@@ -50,7 +52,7 @@ IW = COL_X + COL_W
 V30_BAY = 20.0              # finger bay at the lying vial's cap end
 V30_Y = 40.2                # where the lying vial's cradle starts
 PAD_Y = V30_Y + V30_H + 0.8 + POCKET_WALL
-ID = PAD_Y + PAD_W + 2.6
+ID = PAD_Y + PAD_L + 2.6
 CRADLE_X = COL_X + V3_D + POCKET_CLEAR + POCKET_WALL     # right of this: the 30 ml vial and the pads
 SIDE3 = [(COL_X + 8.3, 48.5 + 20.1 * i) for i in range(6)]
 POS3 = BACK3 + SIDE3
@@ -77,7 +79,7 @@ GRIP_OUT, LIP_T = 1.0, 3.0  # the hollow's centre outboard of the catch, thickne
 OPEN_MAX = 110.0
 # ===============================================================================
 
-IN_H = max(PAD_W, V10_H) + FOAM_T
+IN_H = max(PAD_LIFT + PAD_H, V10_H) + FOAM_T
 LID_IN = IN_H - BASE_IN
 W, D = IW + 2 * WALL, ID + 2 * WALL
 RIM = FLOOR + BASE_IN
@@ -249,7 +251,7 @@ def base_body():
     deck -= block(CRADLE_X, IW + 2, end - V30_BAY, end, FLOOR + 16, 100)    # and beside the cap
     # the pad slot; the pads stand well proud of it
     t = PAD_N * PAD_T + 1
-    deck -= block(PAD_X - t / 2, PAD_X + t / 2, PAD_Y, ID + 2, FLOOR, 100)
+    deck -= block(PAD_X - t / 2, PAD_X + t / 2, PAD_Y, ID + 2, FLOOR + PAD_LIFT, 100)
     body = base_shell(IW, ID, 0, (1, -1), EAR_OUTER_X, ribs(BASE_RIB, W)) + deck
     body.label, body.color = "base", "#3b4046"
     return body
@@ -338,7 +340,7 @@ def contents():
             add(cyl(dia, h, *world(*p), VIAL_TOP - h + (V3_PRESS if n == "3ml" else 0)), f"vial_{n}_{i + 1}", c)
     add(lying(V30_D, V30_Y + 0.4, V30_H), "vial_30ml", "#c96f52")
     x, t = PAD_X, PAD_N * PAD_T / 2
-    add(block(x - t, x + t, PAD_Y + 0.5, PAD_Y + 0.5 + PAD_W, FLOOR, FLOOR + PAD_W), "alcohol_pads", "#d8cf7c")
+    add(block(x - t, x + t, PAD_Y + 0.5, PAD_Y + 0.5 + PAD_L, FLOOR + PAD_LIFT, FLOOR + PAD_LIFT + PAD_H), "alcohol_pads", "#d8cf7c")
     y0 = ID - CORNER_SLACK - SYR_ACROSS * SYR_W
     for k in range(SYR_TIERS):
         for i in range(SYR_ACROSS):
