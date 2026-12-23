@@ -1,7 +1,7 @@
 # Rugged vial case
 
 A low, ribbed case for 8x 3 ml and 3x 10 ml vials standing up, one 30 ml vial lying down, about 20
-alcohol pads on edge and 16 sealed syringe packages lying flat. Outside: 209 x 195 x 59 mm over the
+alcohol pads on edge and 16 sealed syringe packages lying flat. Outside: 209 x 195 x 61 mm over the
 ribs, hinges and latches. It needs six M3 x 30 mm socket cap screws and a 2 mm foam sheet.
 
 The look follows the "Peptide Case" by MFP on MakerWorld (model 3366148); the geometry is drawn from
@@ -38,7 +38,7 @@ Close: swing both latches up until they click. Open: hook a fingertip into the h
 
 | What you feel | Change |
 |---|---|
-| Vials tight or loose in the pockets | `POCKET_CLEAR` (0.6) |
+| 10 ml or 30 ml vial fits hole 1 or 3 of `test_pockets` best | take 0.6 off or add 0.6 to `V10_D` or `V30_D` |
 | Latch too stiff to close, or lid not pulled tight | `PRELOAD` (0.2), 0.05 at a time |
 | Finger hollow too small or too deep | `GRIP_R` (7) |
 | Latch closes but pops open too easily | `CAM_BUMP` (0.2) up |

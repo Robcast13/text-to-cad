@@ -14,8 +14,8 @@ from cad import model
 # =============================== PARAMETERS (mm) ===============================
 # --- Contents: outside diameter over the glass, height ---
 V3_D, V3_H = 16.0, 35.0
-V10_D, V10_H = 24.0, 45.0
-V30_D, V30_H = 37.0, 63.0                   # lies along Y
+V10_D, V10_H = 21.6, 54.0                   # measured about 21-22 x 53, screw cap on
+V30_D, V30_H = 27.4, 60.5                   # measured about 27 x 60, cap on; lies along Y
 PAD_W, PAD_T, PAD_N = 52.0, 1.2, 20         # alcohol pad packet (square), thickness, count
 SYR_L, SYR_W, SYR_T = 150.0, 30.0, 12.0     # one sealed syringe package
 SYR_ACROSS, SYR_TIERS = 4, 4                # packages side by side, stacked flat
@@ -23,13 +23,13 @@ SYR_ACROSS, SYR_TIERS = 4, 4                # packages side by side, stacked fla
 POCKET_CLEAR = 0.6          # pocket diameter = vial OD + this
 POCKET_WALL = 1.6
 FOAM_T = 2.0                # foam sheet under the lid
-DECK_H = 32.0               # vial deck above the floor
+DECK_H = 34.0               # vial deck above the floor
 CORNER_SLACK = 3.3          # keeps the square packages off the round corners
 # --- Body ---
 WALL, FLOOR, LID_TOP = 3.0, 2.4, 2.4
 INNER_R = 9.0               # inside vertical corners; outside is this + WALL
 EDGE_C = 2.5                # chamfer round the floor and the lid top
-BASE_IN = 38.0              # interior height below the parting plane
+BASE_IN = 40.0              # interior height below the parting plane
 BAND_OUT, BAND_H = 3.0, 5.0 # rim band, on the base and on the lid
 RIB_OUT, RIB_W = 4.6, 7.0
 RIBS_Y = (-52.0, -36.0, 36.0, 52.0)         # on both ends
@@ -40,10 +40,10 @@ POS10 = [(13.3 + 26.4 * i, 13.0) for i in range(3)]
 POS3 = [(88.9 + 18.5 * i, 9.4) for i in range(4)] + [(x, y) for y in (9.4, 27.8) for x in (165.0, 183.6)]
 ZONE = 33.3                 # depth of the vial deck behind the syringes
 COL_X = CORNER_SLACK + SYR_L + 0.8 + POCKET_WALL     # the right-hand column starts here
-COL_W = V30_D + 1.2
+COL_W = 38.2                # two 3 ml pockets side by side
 IW = COL_X + COL_W
 V30_BAY = 20.0              # finger bay under the lying vial's cap end (the front)
-V30_Y = 37.7                # where the lying vial's cradle starts
+V30_Y = 40.2                # where the lying vial's cradle starts
 PAD_Y = V30_Y + V30_H + 0.8 + POCKET_WALL
 ID = PAD_Y + PAD_W + 2.6
 NOTCH_X, NOTCH_D = (88.0, 144.0), 13.0      # finger bay behind the syringes
@@ -69,13 +69,14 @@ GRIP_OUT, LIP_T = 1.0, 3.0  # the hollow's centre outboard of the catch, thickne
 OPEN_MAX = 110.0
 # ===============================================================================
 
-IN_H = PAD_W + FOAM_T
+IN_H = max(PAD_W, V10_H) + FOAM_T
 LID_IN = IN_H - BASE_IN
 W, D = IW + 2 * WALL, ID + 2 * WALL
 RIM = FLOOR + BASE_IN
 LID_H = LID_IN + LID_TOP
 TOP = RIM + LID_H
-VIAL_TOP = FLOOR + PAD_W                    # every vial, and the pads, end here under the foam
+VIAL_TOP = TOP - LID_TOP - FOAM_T           # every vial ends here, under the foam
+CRADLE_TOP = RIM - 1.0                      # the walls beside the lying vial, close to its axis
 HINGE_S = BAND_OUT + SWING_GAP + EAR_R      # hinge axis outboard of the wall
 LATCH_S = BAND_OUT + EAR_R                  # pivot and catch axes outboard of the wall
 PIVOT_Z, CATCH_Z = RIM + PIVOT_DZ, RIM + CATCH_DZ
@@ -225,6 +226,7 @@ def lying(dia, y0, length):
 def base_body():
     top = FLOOR + DECK_H
     deck = block(-1, IW + 1, -1, ZONE, FLOOR - 0.5, top) + block(COL_X - POCKET_WALL, IW + 1, -1, ID + 1, FLOOR - 0.5, top)
+    deck += block(COL_X - POCKET_WALL, IW + 1, V30_Y - POCKET_WALL, PAD_Y, FLOOR, CRADLE_TOP)
     deck &= rbox(IW + 1, ID + 1, 100, INNER_R + 0.5, 0)
     for pos, dia, h in ((POS3, V3_D, V3_H), (POS10, V10_D, V10_H)):
         for p in pos:
@@ -236,6 +238,7 @@ def base_body():
     deck -= block(x - d30 / 2, x + d30 / 2, V30_Y, V30_Y + V30_H + 0.8, V30_AXIS[1], 100)
     end = V30_Y + V30_H + 0.8
     deck -= block(x - d30 / 2, x + d30 / 2, end - V30_BAY, end, FLOOR + 3, 100)
+    deck -= block(COL_X, IW + 2, end - V30_BAY, end, FLOOR + 16, 100)       # and beside the cap
     # the pad slot, with finger room on both sides of the middle
     t = PAD_N * PAD_T + 1
     deck -= block(x - t / 2, x + t / 2, PAD_Y, ID + 2, FLOOR, 100)
@@ -329,7 +332,7 @@ def contents():
             add(cyl(dia, h, *world(*p), VIAL_TOP - h), f"vial_{n}_{i + 1}", c)
     add(lying(V30_D, V30_Y + 0.4, V30_H), "vial_30ml", "#c96f52")
     x, t = V30_AXIS[0], PAD_N * PAD_T / 2
-    add(block(x - t, x + t, PAD_Y + 0.5, PAD_Y + 0.5 + PAD_W, FLOOR, VIAL_TOP), "alcohol_pads", "#d8cf7c")
+    add(block(x - t, x + t, PAD_Y + 0.5, PAD_Y + 0.5 + PAD_W, FLOOR, FLOOR + PAD_W), "alcohol_pads", "#d8cf7c")
     y0 = ID - CORNER_SLACK - SYR_ACROSS * SYR_W
     for k in range(SYR_TIERS):
         for i in range(SYR_ACROSS):
@@ -393,7 +396,7 @@ def case_open():
     return case_at(OPEN_MAX, 120)
 
 
-# --- test piece: a small box with one real hinge and one real latch, and a pocket gauge ---
+# --- test piece: a small box with one real hinge and one real latch, and a vial size gauge ---
 TEST_IW, TEST_ID, TEST_Z0 = 44.0, 34.0, RIM - 32.0
 TEST_OUTER = (EAR_A + MID + EAR_B + 2 * SIDE_GAP) / 2
 
@@ -418,17 +421,21 @@ def test_lid():
     return part
 
 
+GAUGE = (-0.6, 0.0, 0.6)     # holes 1, 2, 3 against the case's own pockets
+
+
 @model
 def test_pockets():
-    """One 3 ml and one 10 ml pocket, and a slice of the 30 ml cradle."""
-    ds = [d + POCKET_CLEAR for d in (V3_D, V10_D, V30_D)]
-    length = sum(ds) + 4 * WALL
-    part = rbox(length, ds[1] + 2 * WALL, 21, 3, 0)
-    x = -length / 2 + WALL
-    for d in ds[:2]:
-        part -= cyl(d, 30, x + d / 2, 0, 2)
-        x += d + WALL
-    part -= bd.Pos(x + ds[2] / 2, 0, 21) * bd.Rot(90, 0, 0) * bd.Cylinder(ds[2] / 2, 100)
+    """A size gauge: three through holes for the 10 ml vial and three for the 30 ml, 2 being the case's."""
+    d10, d30 = V10_D + POCKET_CLEAR, V30_D + POCKET_CLEAR
+    px, m = d30 + GAUGE[-1] + 2.4, 7.0
+    depth = d10 + d30 + 2 * GAUGE[-1] + 2.4 + 2 * m
+    part = rbox(3 * px + 2.4, depth, 8, 4, 0)
+    for row, d in ((1, d10), (-1, d30)):
+        for i, e in enumerate(GAUGE):
+            x, y = (i - 1) * px, row * (depth / 2 - m - (d + GAUGE[-1]) / 2)
+            part -= cyl(d + e, 30, x, y, -1)
+            part -= bd.Pos(x, row * (depth / 2 - m / 2 + 0.2), 7.2) * bd.extrude(bd.Text(str(i + 1), 5), 2)
     part.label = "test_pockets"
     return part
 
