@@ -52,22 +52,24 @@ def fit():
     items = v.contents()
     hits = [(a.label, b.label) for a, b in itertools.combinations(items, 2) if vol(a, b) > EPS]
     say(not hits, f"{len(items)} items clear of each other {hits}")
-    for name, part in (("base", base), ("lid", lid), ("foam, pressed 1 mm", v.foam(v.V3_PRESS))):
+    for name, part in (("base", base), ("lid", lid), ("foam, pressed 1 mm", v.foam(v.PRESS))):
         hits = [(i.label, round(vol(i, part), 2)) for i in items if vol(i, part) > EPS]
         say(not hits, f"items clear of the {name}, lid closed {hits}")
     say(vol(base, lid) < EPS, "lid and base touch at the rim without overlap")
     vials = [i for i in items if i.label.startswith("vial")]
-    ceiling = v.TOP - v.LID_TOP
     for i in vials[:1] + vials[len(v.POS3):len(v.POS3) + 1] + vials[-1:]:
-        b = i.bounding_box()
-        up = b.max.Z - (v.FLOOR + v.DECK_H)
-        say(up >= 12 and abs(ceiling - b.max.Z - v.FOAM_T + (v.V3_PRESS if "3ml" in i.label else 0)) < 0.01, f"{i.label}: {up:.0f} mm to grip, "
-            f"{v.FLOOR + v.DECK_H - b.min.Z:.0f} mm in its pocket, {ceiling - b.max.Z:.1f} mm to the lid (foam {v.FOAM_T})")
+        b, tall = i.bounding_box(), "10ml" in i.label
+        up, ceiling = b.max.Z - (v.FLOOR + v.DECK_H), v.TOP - v.LID_TOP if tall else v.BLOCK_Z
+        say(up >= 12 and abs(ceiling - b.max.Z - v.FOAM_T + (0 if tall else v.PRESS)) < 0.01, f"{i.label}: {up:.0f} mm to grip, "
+            f"{ceiling - b.max.Z:.1f} mm to the lid{'' if tall else ' block'} (foam {v.FOAM_T})")
+    # the block bears on every short vial: raised 2 mm, each one meets it
+    b = v.lid_block(v.BLOCK_Z, v.TOP - 1)
+    miss = [i.label for i in vials if "10ml" not in i.label and vol(bd.Pos(0, 0, 2) * i, b) < 50]
+    say(not miss, f"the lid block covers every 3 ml vial and the 30 ml one {miss}")
     holes = [(p, v.V3_D + v.POCKET_CLEAR) for p in v.POS3] + [(p, v.V10_D + v.POCKET_CLEAR) for p in v.POS10]
     w = min(math.dist(p, q) - (d + e) / 2 for (p, d), (q, e) in itertools.combinations(holes, 2))
     end = v.V30_Y + v.V30_H + 0.8
-    voids = {"syringe lane": (-9, v.COL_X - v.POCKET_WALL, v.ZONE, 999), "30 ml cradle": (v.CRADLE_X, 999, v.V30_Y, end),
-             "finger bay": (v.CRADLE_X, 999, end - v.V30_BAY, end), "pads": (v.CRADLE_X, 999, v.PAD_Y, 999)}
+    voids = {"syringe lane": (-9, v.COL_X - v.POCKET_WALL, v.ZONE, 999), "30 ml cradle": (v.COL_X, 999, v.V30_Y, end)}
     gap = {n: min(math.dist(p, (min(max(p[0], a), b), min(max(p[1], c), e))) - d / 2 for p, d in holes)
            for n, (a, b, c, e) in voids.items()}
     say(min(w, *gap.values()) >= 1.6 - 0.011, f"thinnest wall: between pockets {w:.2f}, " +
@@ -78,16 +80,16 @@ def fit():
     c = min(math.dist(p, q) - (d + e) / 2 for (p, d), (q, e) in itertools.combinations(caps, 2))
     say(c >= 0.4, f"push-on caps {v.CAP3_D:.0f} and {v.CAP10_D:.0f} mm wide clear each other by {c:.2f} mm")
     pads = next(i for i in items if i.label == "alcohol_pads").bounding_box()
-    say(pads.size.Y > pads.size.Z and 0.5 <= v.VIAL_TOP - pads.max.Z <= 3,
-        f"pads lie on the long edge ({pads.size.Y:.0f} along, {pads.size.Z:.0f} up), {v.VIAL_TOP - pads.max.Z:.1f} mm under the foam, "
-        f"{pads.max.Z - v.FLOOR - v.DECK_H:.0f} mm to grip")
-    say(len(v.POS3) == 21 and len(v.POS10) == 3, f"{len(v.POS3)} pockets for 3 ml, {len(v.POS10)} for 10 ml")
+    say(pads.size.Y > pads.size.Z and 0.5 <= v.TOP - v.LID_TOP - v.FOAM_T - pads.max.Z <= 3,
+        f"pads lie on the long edge ({pads.size.Y:.0f} along, {pads.size.Z:.0f} up), {v.TOP - v.LID_TOP - v.FOAM_T - pads.max.Z:.1f} mm under the foam, "
+        f"{pads.max.Z - v.V30_AXIS[1]:.0f} mm to grip")
+    say(len(v.POS3) == 10 and len(v.POS10) == 4, f"{len(v.POS3)} pockets for 3 ml, {len(v.POS10)} for 10 ml")
 
 
 def lid_():
     still = [("base", base)] + [(s.label, s) for s in fixed_screws()] + \
             [(f"latch {s:+d}", v.place_latch(latch, s, 120, v.D)) for s in (1, -1)] + [(i.label, i) for i in v.contents()]
-    moving = [("lid", lid), ("foam", v.foam(v.V3_PRESS))] + [(s.label, s) for s in catch_screws()]
+    moving = [("lid", lid), ("foam", v.foam(v.PRESS))] + [(s.label, s) for s in catch_screws()]
     steps = [0, 0.5, 1, 2, 3, 5, 8, 12, 20, 30, 45, 60, 75, 90, 100, 110]
     hits = []
     for a in steps:

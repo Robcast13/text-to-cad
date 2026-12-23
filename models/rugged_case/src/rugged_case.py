@@ -1,5 +1,6 @@
-"""Rugged vial case: 21x 3 ml and 3x 10 ml vials upright, 1x 30 ml vial lying down, alcohol pads
-on edge and 16 sealed syringe packages lying flat. Rounded shell with a thick rim band, ribs, and
+"""Rugged vial case: 4x 10 ml and 10x 3 ml vials upright, 1x 30 ml vial lying down, alcohol pads
+on their long edge, and a lane of sealed syringe packages. Every hole goes down to the floor; a
+raised block in the lid holds the shorter vials. Rounded shell with a thick rim band, ribs, and
 a tongue and groove lid. Six M3 x 30 socket cap screws: a pin in each of two hinges, and a pivot
 and a catch for each of two latches. FDM, PETG.
 
@@ -14,17 +15,18 @@ from cad import model
 # =============================== PARAMETERS (mm) ===============================
 # --- Contents: outside diameter over the glass, height ---
 V3_D, V3_H = 16.0, 37.0                    # 35 bare, about 2 more with a push-on cap
-V10_D, V10_H = 21.6, 54.0                   # measured about 21-22 x 53, screw cap on
-V30_D, V30_H = 27.4, 60.5                   # measured about 27 x 60, cap on; lies along Y
+V10_D, V10_H = 22.2, 54.0                   # by the printed gauge (hole 3); about 53 tall, screw cap on
+V30_D, V30_H = 26.8, 60.5                   # by the printed gauge (hole 1); about 60 long, lies along Y
 PAD_L, PAD_H, PAD_T, PAD_N = 55.0, 47.0, 1.2, 20    # alcohol pad packet: long edge down, short edge up
 SYR_L, SYR_W, SYR_T = 150.0, 30.0, 12.0     # one sealed syringe package
-SYR_ACROSS, SYR_TIERS = 4, 4                # packages side by side, stacked flat
+SYR_EDGE, SYR_FLAT = 6, 2                   # packages on edge below, laid flat on top of them
 # --- Fits ---
 POCKET_CLEAR = 0.6          # pocket diameter = vial OD + this
 POCKET_WALL = 1.6
-FOAM_T = 2.0                # foam sheet under the lid
-V3_PRESS = 1.0              # the 3 ml vials stand this far into the foam, so the lid holds them down
-DECK_H = 30.0               # vial deck above the floor
+FOAM_T = 2.0                # foam sheet on the lid
+PRESS = 1.0                 # the 3 ml and the 30 ml vials stand this far into the foam
+DECK_H = 16.0               # vial deck above the floor: the depth of every hole
+DIVIDER_H = 30.0            # the walls round the syringe lane
 PAD_LIFT = 5.0              # the pad slot's floor is raised this much, so the pads stand up to the foam
 CAP3_D, CAP10_D = 17.0, 24.0                # push-on caps, wider than the glass (estimated from a photo)
 CORNER_SLACK = 3.3          # keeps the square packages off the round corners
@@ -35,28 +37,25 @@ EDGE_C = 2.5                # chamfer round the floor and the lid top
 BASE_IN = 40.0              # interior height below the parting plane
 BAND_OUT, BAND_H = 3.0, 5.0 # rim band, on the base and on the lid
 RIB_OUT, RIB_W = 4.6, 7.0
-RIBS_Y = (-52.0, -36.0, 36.0, 52.0)         # on both ends
+RIBS_Y = (-47.0, -31.0, 31.0, 47.0)         # on both ends
 RIBS_X = (-9.0, 9.0)        # front and back, between the hinges and the latches
 TONGUE_IN, TONGUE_T, TONGUE_H, TONGUE_GAP = 2.0, 1.8, 2.5, 0.3  # tongue: from the inside face
 # --- Layout: (x from left wall, y from back wall) ---
-# Behind the syringes the vials nest in two staggered rows, the 10 ml ones placed by a packing search
-# (pocket radii 8.3 and 11.1, at least 1.6 mm of wall); a line of them goes on down the side, past the 30 ml and the pads.
-POS10 = [(11.5, 21.3), (153.2, 11.5), (184.09, 27.5)]
-BACK3 = [(28.38, 8.7), (38.19, 24.1), (48.01, 8.7), (57.82, 24.1), (67.64, 8.7), (77.45, 24.1),
-        (87.26, 8.7), (97.07, 24.1), (106.88, 8.7), (116.7, 24.1), (126.51, 8.7), (136.32, 24.1),
-        (163.18, 30.04), (174.56, 8.71), (193.6, 8.7)]
-ZONE = 34.0                 # depth of the vial deck behind the syringes
+# Two rows behind the syringes, 10 ml then 3 ml; the 30 ml vial and the pads in a column on the right.
+ROWS = (12.6, 38.1)
+POS10 = [(x, y) for y in ROWS for x in (12.6, 38.1)]
+POS3 = [(61.0 + 20.0 * i, y) for y in ROWS for i in range(5)]
+ZONE = 51.2                 # depth of the vial deck behind the syringes
 COL_X = CORNER_SLACK + SYR_L + 0.8 + POCKET_WALL     # the right-hand column starts here
-COL_W = 47.3                # one 3 ml pocket, then the 30 ml vial or the pads
+COL_W = 30.0
 IW = COL_X + COL_W
+ID = ZONE + SYR_EDGE * SYR_T + 0.5 + CORNER_SLACK
 V30_BAY = 20.0              # finger bay at the lying vial's cap end
-V30_Y = 40.2                # where the lying vial's cradle starts
+V30_Y = 5.2                 # where the lying vial's cradle starts, clear of the round corner
 PAD_Y = V30_Y + V30_H + 0.8 + POCKET_WALL
-ID = PAD_Y + PAD_L + 2.6
-CRADLE_X = COL_X + V3_D + POCKET_CLEAR + POCKET_WALL     # right of this: the 30 ml vial and the pads
-SIDE3 = [(COL_X + 8.3, 48.5 + 20.1 * i) for i in range(6)]
-POS3 = BACK3 + SIDE3
-PAD_X = CRADLE_X + (PAD_N * PAD_T + 1) / 2      # middle of the pad stack, clear of the round corner
+PAD_X = COL_X + (PAD_N * PAD_T + 1) / 2         # middle of the pad stack, clear of the round corner
+BLOCK_X, BLOCK_Y = 53.5, 49.0                   # the lid block: from here to the right, this far forward
+BLOCK_Y30 = 62.0                                # and this far forward over the 30 ml vial
 # --- Screws: M3 x 30 socket cap ---
 SCREW_L, SCREW_D, HEAD_D, HEAD_H = 30.0, 3.0, 5.5, 3.0
 CLEAR_D, THREAD_D = 3.4, 2.8
@@ -85,8 +84,8 @@ W, D = IW + 2 * WALL, ID + 2 * WALL
 RIM = FLOOR + BASE_IN
 LID_H = LID_IN + LID_TOP
 TOP = RIM + LID_H
-VIAL_TOP = TOP - LID_TOP - FOAM_T           # the vials end here, under the foam
-CRADLE_TOP = RIM - 1.0                      # the walls beside the lying vial, close to its axis
+LOW_TOP = FLOOR + V3_H                      # the 3 ml and the 30 ml vials end here
+BLOCK_Z = LOW_TOP - PRESS + FOAM_T          # underside of the lid block
 HINGE_S = BAND_OUT + SWING_GAP + EAR_R      # hinge axis outboard of the wall
 LATCH_S = BAND_OUT + EAR_R                  # pivot and catch axes outboard of the wall
 PIVOT_Z, CATCH_Z = RIM + PIVOT_DZ, RIM + CATCH_DZ
@@ -224,7 +223,7 @@ def block(x0, x1, y0, y1, z0, z1):
     return bd.Pos((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z0) * bd.Box(b[0] - a[0], a[1] - b[1], z1 - z0, align=MIN_Z)
 
 
-V30_AXIS = ((CRADLE_X + IW) / 2, VIAL_TOP - V30_D / 2)         # layout x, z
+V30_AXIS = ((COL_X + IW) / 2, LOW_TOP - V30_D / 2)         # layout x, z
 
 
 def lying(dia, y0, length):
@@ -234,13 +233,15 @@ def lying(dia, y0, length):
 
 # --- parts -----------------------------------------------------------------------
 def base_body():
-    top = FLOOR + DECK_H
-    deck = block(-1, IW + 1, -1, ZONE, FLOOR - 0.5, top) + block(COL_X - POCKET_WALL, IW + 1, -1, ID + 1, FLOOR - 0.5, top)
-    deck += block(CRADLE_X - POCKET_WALL, IW + 1, V30_Y - POCKET_WALL, PAD_Y, FLOOR, CRADLE_TOP)
+    top, wall = FLOOR + DECK_H, FLOOR + DIVIDER_H
+    deck = block(-1, COL_X, -1, ZONE, FLOOR - 0.5, top)
+    deck += block(-1, COL_X, ZONE - POCKET_WALL, ZONE, FLOOR - 0.5, wall)
+    deck += block(COL_X - POCKET_WALL, COL_X, -1, ID + 1, FLOOR - 0.5, wall)
+    deck += block(COL_X - 0.5, IW + 1, -1, ID + 1, FLOOR - 0.5, V30_AXIS[1] + 0.5)
     deck &= rbox(IW + 1, ID + 1, 100, INNER_R + 0.5, 0)
-    for pos, dia, h in ((POS3, V3_D, V3_H - V3_PRESS), (POS10, V10_D, V10_H)):
+    for pos, dia in ((POS3, V3_D), (POS10, V10_D)):
         for p in pos:
-            deck -= cyl(dia + POCKET_CLEAR, 100, *world(*p), VIAL_TOP - h)
+            deck -= cyl(dia + POCKET_CLEAR, top - FLOOR, *world(*p), FLOOR)
     # the 30 ml vial's cradle, open above its axis
     d30 = V30_D + POCKET_CLEAR
     deck -= lying(d30, V30_Y, V30_H + 0.8)
@@ -248,7 +249,7 @@ def base_body():
     deck -= block(x - d30 / 2, x + d30 / 2, V30_Y, V30_Y + V30_H + 0.8, V30_AXIS[1], 100)
     end = V30_Y + V30_H + 0.8
     deck -= block(x - d30 / 2, x + d30 / 2, end - V30_BAY, end, FLOOR + 3, 100)
-    deck -= block(CRADLE_X, IW + 2, end - V30_BAY, end, FLOOR + 16, 100)    # and beside the cap
+    deck -= block(COL_X, IW + 2, end - V30_BAY, end, FLOOR + 16, 100)    # and beside the cap
     # the pad slot; the pads stand well proud of it
     t = PAD_N * PAD_T + 1
     deck -= block(PAD_X - t / 2, PAD_X + t / 2, PAD_Y, ID + 2, FLOOR + PAD_LIFT, 100)
@@ -257,8 +258,14 @@ def base_body():
     return body
 
 
+def lid_block(z0, z1):
+    """The raised block's outline between two heights: over the 3 ml vials, and on over the 30 ml one."""
+    b = block(BLOCK_X, IW, 0, BLOCK_Y, z0, z1) + block(COL_X + 0.6, IW, 0, BLOCK_Y30, z0, z1)
+    return b & rbox(IW - 3, ID - 3, 200, INNER_R - 1.5, 0)
+
+
 def lid_body():
-    body = lid_shell(IW, ID, (1, -1), EAR_OUTER_X, ribs(LID_RIB, W))
+    body = lid_shell(IW, ID, (1, -1), EAR_OUTER_X, ribs(LID_RIB, W)) + lid_block(BLOCK_Z, TOP - 1)
     body.label, body.color = "lid", "#4a5058"
     return body
 
@@ -337,21 +344,24 @@ def contents():
         items.append(shape)
     for pos, dia, h, n, c in ((POS3, V3_D, V3_H, "3ml", "#7fb4d6"), (POS10, V10_D, V10_H, "10ml", "#5fa777")):
         for i, p in enumerate(pos):
-            add(cyl(dia, h, *world(*p), VIAL_TOP - h + (V3_PRESS if n == "3ml" else 0)), f"vial_{n}_{i + 1}", c)
+            add(cyl(dia, h, *world(*p), FLOOR), f"vial_{n}_{i + 1}", c)
     add(lying(V30_D, V30_Y + 0.4, V30_H), "vial_30ml", "#c96f52")
     x, t = PAD_X, PAD_N * PAD_T / 2
     add(block(x - t, x + t, PAD_Y + 0.5, PAD_Y + 0.5 + PAD_L, FLOOR + PAD_LIFT, FLOOR + PAD_LIFT + PAD_H), "alcohol_pads", "#d8cf7c")
-    y0 = ID - CORNER_SLACK - SYR_ACROSS * SYR_W
-    for k in range(SYR_TIERS):
-        for i in range(SYR_ACROSS):
-            add(block(CORNER_SLACK, CORNER_SLACK + SYR_L, y0 + i * SYR_W, y0 + (i + 1) * SYR_W,
-                      FLOOR + k * SYR_T, FLOOR + (k + 1) * SYR_T),
-                f"syringe_{k * SYR_ACROSS + i + 1}", "#f0e6e2" if (i + k) % 2 else "#e6a072")
+    packs = [(ZONE + 0.25 + i * SYR_T, SYR_T, FLOOR, SYR_W) for i in range(SYR_EDGE)]
+    packs += [(ZONE + 0.25 + i * SYR_W, SYR_W, FLOOR + SYR_W + k * SYR_T, SYR_T) for k in range(SYR_FLAT) for i in range(2)]
+    for i, (y, dy, z, dz) in enumerate(packs):
+        add(block(CORNER_SLACK, CORNER_SLACK + SYR_L, y, y + dy, z, z + dz), f"syringe_{i + 1}",
+            "#f0e6e2" if (i + (i > 7)) % 2 else "#e6a072")
     return items
 
 
 def foam(squash=0.0):
-    f = rbox(IW - 1, ID - 1, FOAM_T - squash, INNER_R - 0.5, TOP - LID_TOP - FOAM_T + squash)
+    """Three pieces: on the block (pressed by `squash`), over the 10 ml vials and over the pads."""
+    z = TOP - LID_TOP - FOAM_T
+    f = lid_block(BLOCK_Z - FOAM_T + squash, BLOCK_Z)
+    f += block(1, BLOCK_X - 1, 1, BLOCK_Y, z, z + FOAM_T) & rbox(IW - 1, ID - 1, 200, INNER_R - 0.5, 0)
+    f += block(COL_X + 0.6, IW, PAD_Y, ID, z, z + FOAM_T) & rbox(IW - 3, ID - 3, 200, INNER_R - 1.5, 0)
     f.label, f.color = "foam", "#8b8f94"
     return f
 
