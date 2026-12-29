@@ -9,6 +9,8 @@ support whose top layers are PLA, which lets go of PETG by hand.
 
 ## Make the files
 
+`python src/fonts.py` first fetches the lettering of the style samples.
+
 Needs Python 3.11 or later with `build123d`, `trimesh`, `shapely`, `manifold3d` and `bpy`, and Bambu Studio 2.9 or later.
 
 ```
@@ -25,6 +27,7 @@ write is committed.
 
 - `src/lib/catalog.py`: what a model is, and `@item`, which gives it its number, words and recipe.
 - `src/lib/shapes.py`: the shared shapes, clearances (0.3 mm for parts that slide, 0.15 mm for a push fit) and printed threads.
+- `src/lib/form.py`: sculpted shapes as meshes: skins with reeds, slats or quilting, bevels, lettering.
 - `src/make.py`: the recipes (Bambu's X2D presets and what changes in them) and the slicing.
 - One script a group, below.
 
@@ -38,6 +41,13 @@ write is committed.
 - **Home & plants** (`src/home.py`): 70 key and leash rail; 71 strong wall hooks, pair; 72 remote and glasses holder; 73 door wedges, pair; 74 small bottle and vial tray; 75 self-watering planter; 76 herb markers, set of 8 (two colours); 77 seed starter tray; 78 key tags, set of 8 (two colours); 79 pet fed tracker (two colours); 80 drawer knobs, set of 4 (PLA support); 81 small wall shelf; 82 mini parts cabinet; 83 hanging bin labels, set of 8 (two colours).
 - **Garage & tools** (`src/garage.py`): 84 pegboard hooks, set of 9; 85 pegboard parts bin; 86 screwdriver and plier rack; 87 drill bit index, 1 to 10 mm; 88 straight-hole drill guide; 89 screw and bolt gauge (two colours); 90 sanding block with wedges; 91 finger-saver nail holders, pair; 92 clamping squares, set of 4; 93 hose and extension cord hanger.
 - **Car, travel & pets** (`src/travel.py`): 94 headrest hooks, pair; 95 sun visor clip; 96 cup holder organizer; 97 screw-lid AirTag fobs, pair; 98 luggage tags, set of 4 (two colours); 99 carabiners and S-hooks; 100 dog bag dispenser.
+
+## Style samples (draft)
+
+`src/samples.py` holds six models that settle the look of the next hundred, one for each room: 102 printer care
+dial (workshop), 123 case for one 1 ml syringe (apothecary), 148 cold travel case (field), 152 turntable cable
+reel (retro), 175 tufted basket (pebble), 183 slatted lantern lamp (slat). An item names its own spools, and
+which nozzle feeds each, with `spools=`.
 
 ## Limits
 

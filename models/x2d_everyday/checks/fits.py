@@ -20,8 +20,11 @@ THREADED = {5, 11, 23, 65, 97, 100}
 
 
 def solid(shape):
+    from lib.form import Form
     from manifold3d import Manifold, Mesh
 
+    if isinstance(shape, Form):
+        return shape.m
     whole = Manifold()
     for piece in shape.solids():
         points, faces = piece.tessellate(0.02, 0.15)
@@ -51,7 +54,10 @@ def check(job):
             except ValueError as error:
                 return it.name, [(0.0, f"piece {k} {role}: {error}")]
     hits = []
+    printed = lambda role: role in ("body", "alt") or role.isdigit()  # the rest is what goes in it, drawn roughly
     for (i, a, one), (j, b, two) in combinations(parts, 2):
+        if not (printed(a) or printed(b)):
+            continue
         x, y = np.array(one.bounding_box()), np.array(two.bounding_box())
         if (x[:3] < y[3:]).all() and (y[:3] < x[3:]).all():
             shared = (one ^ two).volume()

@@ -19,10 +19,12 @@ import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 FLATPAK = Path("/var/lib/flatpak/app/com.bambulab.BambuStudio/current/active/files")
-MODULES = ["printer", "desk", "drawers", "kitchen", "bath", "home", "garage", "travel"]
+MODULES = ["printer", "desk", "drawers", "kitchen", "bath", "home", "garage", "travel", "samples"]
 ALL = 6  # nozzle variants a per-nozzle setting lists: three of the main nozzle, three of the auxiliary
 
 MACHINE = "Bambu Lab X2D 0.4 nozzle"
@@ -124,7 +126,16 @@ def recipe(it):
     if "infill" in changes:
         process["sparse_infill_density"] = f"{changes.pop('infill')}%"
     process.update(changes)
+    if it.spools:
+        filaments = [(PLA_PRESET, {}, colour) if kind == "PLA" else (PETG_PRESET, PETG_FILAMENT, colour) for kind, _, colour in it.spools]
     return base, process, filaments
+
+
+def nozzles(it, filaments):
+    """Which nozzle each spool feeds: 1 main (left), 2 auxiliary (right)."""
+    if it.spools:
+        return ["1" if side == "main" else "2" for _, side, _ in it.spools]
+    return [str(k + 1) for k in range(len(filaments))]
 
 
 def pack(sizes, width, depth, gap):
@@ -181,7 +192,15 @@ def layout(parts, two, brim):
 
 def write_stl(shape, path, centre, turned, tolerance=0.02):
     import build123d as bd
+    from lib.form import Form
 
+    if isinstance(shape, Form):
+        points, faces = shape.at(-centre.X, -centre.Y).at(rz=turned).mesh()
+        corners = points[faces].astype("<f4")
+        rows = np.zeros(len(faces), dtype=[("normal", "<f4", 3), ("corners", "<f4", (3, 3)), ("spare", "<u2")])
+        rows["corners"], rows["normal"] = corners, np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+        Path(path).write_bytes(bytes(80) + len(faces).to_bytes(4, "little") + rows.tobytes())
+        return
     shape = bd.Pos(-centre.X, -centre.Y, 0) * shape
     if turned:
         shape = bd.Rot(0, 0, turned) * shape
@@ -212,8 +231,7 @@ def finish(source, target, it, process, filaments, picture):
     """Names each object, sets its spool on the object, where the app reads it, and lists which settings
     differ from Bambu's own: on opening a project the app puts back every setting not on that list.
     Adds the model's title, its notes and, once `pictures.py` has drawn it, its picture."""
-    count = len(filaments)
-    maps = [str(k + 1) for k in range(count)]
+    maps = nozzles(it, filaments)
     with zipfile.ZipFile(source) as old, zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as new:
         for info in old.infolist():
             name = info.filename
@@ -283,19 +301,21 @@ def make(number, args):
     for folder in ("3mf", "stl", "report"):
         (out / folder).mkdir(exist_ok=True)
     base, process, filaments = recipe(it)
-    two = len(filaments) == 2
+    two = len(filaments) >= 2
     plate = it.plate()
     numbers = sorted({p.plate for p in plate.parts})
     plates, placed = [], []
     index = 0
     for k in numbers:
         objects = []
-        spots = layout([p for p in plate.parts if p.plate == k], two, process.get("brim_type") == "outer_only")
+        here = [p for p in plate.parts if p.plate == k]
+        mixed = two if not it.spools else len({s for p in here for s in ([p.spool, 2] if p.ink is not None else [p.spool])}) > 1
+        spots = layout(here, mixed, process.get("brim_type") == "outer_only")
         for p, x, y, turned in spots:
             index += 1
             centre = p.shape.bounding_box().center()
             stem = out / "stl" / f"{it.name}__{p.name}{f'_t{turned}' if turned else ''}"
-            pieces = [(f"{stem}.stl", p.shape, 1)] + ([(f"{stem}_ink.stl", p.ink, 2)] if p.ink is not None else [])
+            pieces = [(f"{stem}.stl", p.shape, p.spool)] + ([(f"{stem}_ink.stl", p.ink, 2)] if p.ink is not None else [])
             for path, shape, spool in pieces:
                 if path not in {q[0] for q in placed}:
                     write_stl(shape, path, centre, turned)
@@ -327,7 +347,7 @@ def make(number, args):
         "--load-filaments", ";".join(spools),
         "--filament-colour", ";".join(f[2] for f in filaments),
         "--load-assemble-list", f"{work}/plates.json",
-        *(["--filament-map-mode", "Manual", "--filament-map", ",".join(str(k + 1) for k in range(len(filaments)))]),
+        *(["--filament-map-mode", "Manual", "--filament-map", ",".join(nozzles(it, filaments))]),
         *(["--allow-mix-temp"] if it.recipe == "aux_support" else []),
         "--slice", "0",
         "--outputdir", str(work),

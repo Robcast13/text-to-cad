@@ -21,13 +21,17 @@ class Part:
     ink: object = None
     plate: int = 1
     place: tuple = ()  # (x, y, turn) of each copy from the plate's middle, where packing by itself will not do
+    spool: int = 1  # which of the item's spools the body prints in; ink is always spool 2
 
 
 @dataclass
 class Plate:
     parts: list
-    scene: list = None  # (shape, "body" | "ink" | "alt" | "ghost" | "metal") as used, for the picture
+    # (shape, role) as used, for the picture. A role is "body", "ink", "alt", "ghost", "metal", "glass",
+    # "glow", a spool ("1", "2", ...) or a colour ("#RRGGBB").
+    scene: list = None
     view: tuple = (-35, 28)  # azimuth and elevation of the picture
+    ground: str = "#D9DDE3"  # what it stands on in the picture
 
 
 @dataclass
@@ -43,6 +47,7 @@ class Item:
     fits: str
     changes: dict
     make: object
+    spools: tuple = ()  # (material, "main" | "aux", colour) of each spool, where the recipe's own will not do
     built: object = field(default=None, repr=False)
 
     @property
@@ -55,10 +60,10 @@ class Item:
         return self.built
 
 
-def item(number, title, group, recipe, why, how="", needs="", fits="", **changes):
+def item(number, title, group, recipe, why, how="", needs="", fits="", spools=(), **changes):
     def wrap(make):
         assert number not in ITEMS, number
-        ITEMS[number] = Item(number, make.__name__, title, group, recipe, why, how, needs, fits, changes, make)
+        ITEMS[number] = Item(number, make.__name__, title, group, recipe, why, how, needs, fits, changes, make, spools)
         return make
 
     return wrap
