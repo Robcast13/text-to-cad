@@ -5,7 +5,7 @@ landscape, or a cased iPhone 18 Pro Max upright with its USB-C cord coming up th
 
 | Script | Models |
 | --- | --- |
-| `src/device_stand.py` | `device_stand` and `device_stand_iphone` (in place, with a mock shelf and device); `stand_print`, `nut_print`, `thumbscrew_print` (as each prints) |
+| `src/device_stand.py` | `device_stand` and `device_stand_iphone` (in place, with a mock shelf and device); `stand_print`, `nut_print`, `thumbscrew_print` (as each prints), `print_plate` (all three on one plate) |
 | `checks/fit.py` | the fits, measured on the stand's solid; exits 1 on a miss |
 
 ```bash

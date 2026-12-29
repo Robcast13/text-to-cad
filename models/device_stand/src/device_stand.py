@@ -241,12 +241,35 @@ def device_stand_iphone():
     return assembly(device_mock(IPHONE, "iphone", "#2b2d31"))
 
 
-@model
-def stand_print():
-    """The stand on its end, as it prints."""
+def stand_on_end():
     part = bd.Pos(0, 0, WIDTH / 2) * bd.Rot(0, -90, 0) * stand_body()
     part.label = "stand"
     return part
+
+
+@model
+def stand_print():
+    """The stand on its end, as it prints."""
+    return stand_on_end()
+
+
+@model
+def print_plate():
+    """All three parts as they print, side by side on one plate, centred on the origin."""
+    gap = 12.0  # room for the stand's brim
+    parts = [stand_on_end(), nut_body(), screw_body()]
+    boxes = [part.bounding_box() for part in parts]
+    column = max(boxes[1].size.X, boxes[2].size.X)
+    left = -(boxes[0].size.X + gap + column) / 2
+    side = left + boxes[0].size.X + gap + column / 2
+    spots = [(left + boxes[0].size.X / 2, 0), (side, 25), (side, -25)]
+    placed = []
+    for part, box, (x, y) in zip(parts, boxes, spots):
+        middle = box.center()
+        moved = bd.Pos(x - middle.X, y - middle.Y, -box.min.Z) * part
+        moved.label = part.label
+        placed.append(moved)
+    return bd.Compound(label="print_plate", children=placed)
 
 
 @model
@@ -263,5 +286,6 @@ if __name__ == "__main__":
     device_stand()
     device_stand_iphone()
     stand_print()
+    print_plate()
     nut_print()
     thumbscrew_print()
