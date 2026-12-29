@@ -33,3 +33,22 @@ cad run checks/layers.py 3MF/print_plate.3mf
   Studio found the strip in mid-air.
 - The thread is in a separate nut, dropped into the jaw from above, so nut and screw both print with the
   thread upright. Tightening pulls the nut onto the pocket's floor.
+
+## The three that print lying down
+
+`stand_print` failed twice on the owner's printer in the first layers: it is 148 mm tall on 1500 mm2 of
+thin outline. `src/flat_stands.py` holds the same devices at the same height with parts that print low,
+on broad feet, with no overhang.
+
+| Model | Parts | Tallest as printed |
+| --- | --- | --- |
+| `hooks` | two brackets that slip over the board, a wedge locks each | 26 mm |
+| `cradle` | a 150 mm wide tray hung on one wedged bracket | 37 mm |
+| `clamps` | two brackets with the thumbscrew and nut above | 42 mm (the screw) |
+
+- `checks/flat_fit.py` measures each in place, with either device; name one to run it alone.
+- The wedge takes a board 13 to 16.1 mm thick. The hooks and the cradle grip the board in front of the bar.
+- Keep a clamp's screw off the bar's bolt heads.
+- `checks/slice.py` writes a Bambu Studio project of each for an X2D and PETG, two plates, sliced by
+  Bambu Studio's own command line. Its docstring says how; the choices of setting are at its top.
+- None of the three has been printed yet.
