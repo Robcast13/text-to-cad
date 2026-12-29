@@ -422,7 +422,7 @@ def door_sign():
       "It prints face down. Flip it over when it is cool.", needs="Two colours of PLA", fits="164 x 34 mm, steps of 2 mm and 1/8 inch")
 def ruler():
     w, d, t, deep = 164, 34, 2.0, 0.6
-    body = slab(w, d, t, 3, foot=0) - rod(6, 9, -75.5, 0, -1)
+    body = slab(w, d, t, 3, foot=0) - rod(4.6, 9, -78, 0, -1)
     marks = None
 
     def add(shape):
