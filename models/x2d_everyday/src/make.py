@@ -95,7 +95,8 @@ RECIPES = {
             "support_interface_pattern": "rectilinear_interlaced",
             "support_top_z_distance": "0",
         },
-        [PETG_MAIN, PLA_AUX],
+        # Both filaments' side fan off: the larger setting wins, and PETG warps and splits in that draught.
+        [PETG_MAIN, (PLA_PRESET, {"additional_cooling_fan_speed": ["0"]}, WHITE)],
     ),
 }
 

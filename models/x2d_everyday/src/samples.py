@@ -429,7 +429,7 @@ def case_for_one_1_ml_syringe():
 
 @item(148, "Cold travel case", GROUP, PETG_STRONG,
       "A rugged cooler for vials: an ice pack underneath, an air gap, and a lift-out tray that cradles twelve vials and a stack of pads.",
-      "Freeze a slim ice pack, drop it in the bottom, set the tray over it and snap both latches. The air gap keeps vials off the ice.",
+      "Freeze a slim ice pack, drop it in the bottom, set the tray over it and snap both latches. The air gap keeps vials off the ice. It is not insulated, and how long it stays cold is untested.",
       needs="a slim ice pack up to 152 x 102 x 18 mm. All hinges, pins and latches are printed",
       fits="four 10 ml and eight 3 ml vials, plus sealed pads. 173 x 143 x 55 mm",
       spools=(("PETG", "main", OLIVE), ("PETG", "aux", ORANGE), ("PETG", "main", COAL)))
