@@ -149,13 +149,22 @@ def stand_body():
     )
     body = body & (bd.Pos(0, 0, -150) * bd.extrude(plan, 200))
 
-    # The charging hole: straight below, 45 degrees above as printed, open through the lip so the
-    # cord slides in from the front.
+    # The charging hole: straight below, just over 45 degrees above as printed, open through the lip
+    # so the cord slides in from the front.
+    steep = 1.05
     run = SLOT + LIP + 2
     notch = bd.make_face(
-        bd.Polyline((PLUG / 2, -0.01), (PLUG / 2, run), (-PLUG / 2 - run, run), (-PLUG / 2, -0.01), close=True)
+        bd.Polyline((PLUG / 2, -0.01), (PLUG / 2, run), (-PLUG / 2 - run * steep, run), (-PLUG / 2, -0.01), close=True)
     )
     body = body - slot_plane() * (bd.Pos(0, 0, -LEDGE - 5) * bd.extrude(notch, LEDGE + LIP_HEIGHT + 10))
+    # The lip above the hole slopes up from the ledge too: cut square, its first layers are a strip as
+    # long as the lip is high, in mid-air.
+    corner = PLUG / 2 + (SLOT + LIP) * steep
+    rise = LIP_HEIGHT + 2
+    slope = bd.make_face(
+        bd.Plane.XZ * bd.Polyline((0, 0), (-corner, 0), (-corner - rise * steep, rise), (0, rise), close=True)
+    )
+    body = body - slot_plane() * (bd.Pos(0, SLOT - 0.05, 0) * bd.extrude(slope, LIP + 2, dir=(0, 1, 0)))
 
     # The nut's pocket, open upward: tightening pulls the nut down onto its floor.
     pocket = bd.Pos(0, SCREW_Y, JAW_TOP - POCKET) * nut_pocket(POCKET + 1)
