@@ -385,7 +385,7 @@ def secret_box():
     body = body - unseat(cut + way_in)
     # Its closed end: a target of rings and a word that gives nothing away.
     face = circle(d - 12)
-    art = merge([ring(76, 73.4), ring(70, 68.8), stencil("NOPE", 15, 0, 0), rays(28.6, 32.4, 48, 0.4)])
+    art = merge([ring(76, 73.4), ring(70, 68.8), stencil("NOPE", 12.6, 0, 0), rays(29.0, 32.4, 48, 0.4)])
     ink = prism(aff.scale(art.intersection(face), -1, 1, origin=(0, 0)), 0.6)
     body = body - ink
     pin = bevel(circle(5.0), 12.0, 0.6, 0.6)
@@ -395,4 +395,4 @@ def secret_box():
     loose = [(body, BLACK), (foot.at(rx=180).at(z=foot_h + neck).at(rx=68).at(0, 92, 41), BLUE)]
     loose += [(pin.at(*polar(r_pin, -a), body_h - 14.35), GREY) for a in pins_at]
     loose += [(rod(24.3, 1.8).at(rx=14 * k - 20, rz=60 * k).at(9 * math.cos(2 * k), 9 * math.sin(2 * k), 8 + 5 * k), "#C9A44A") for k in range(6)]
-    return Plate([Part("body", body, ink=ink), Part("foot", foot, colour=BLUE), Part("pin", pin, n=3, colour=GREY)], pose(stand(0) + held, -50, -40, 0, -4) + pose(loose, 46, 18), view=(-16, 38), ground=GROUND)
+    return Plate([Part("body", body, ink=ink), Part("foot", foot, colour=BLUE), Part("pin", pin, n=3, colour=GREY)], pose(stand(0) + held, -50, -40, 0, 172) + pose(loose, 46, 18), view=(-16, 38), ground=GROUND)

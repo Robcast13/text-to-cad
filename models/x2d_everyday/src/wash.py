@@ -126,7 +126,7 @@ def ring_and_jewellery_dish():
     peak = loft([np.column_stack([polar(r, np.arange(90) * 4.0) + (x, y), np.full(90, z)]) for z, r in ((12.0, 11.5), (13.4, 10.8), (18, 9.0), (28, 6.9), (40, 5.4), (48, 4.2), (51, 2.6), (52, 1.0))])
     body = body + peak
     gold = lambda r, x, y, z, tilt=0: (wreath([np.column_stack([polar(r + 1.0 * math.cos(a), np.arange(60) * 6.0), np.full(60, 1.0 * math.sin(a))]) for a in np.linspace(0, 2 * np.pi, 10, endpoint=False)]).at(x, y, z, 0, tilt), "#D9A62E")
-    things = [gold(9.6, x, y, 21.4), gold(10.2, x + 1, y, 25.5, 6), gold(9.4, -45, -42, 4.3), (ball(3.4).at(40, -38, 7.0), "#F6F1EA"), (ball(3.4).at(47, -30, 7.0), "#F6F1EA")]
+    things = [gold(9.6, x, y, 21.4), gold(10.2, x + 1, y, 25.5, 6), gold(9.4, -41, -37, 4.3), (ball(3.4).at(40, -38, 7.0), "#F6F1EA"), (ball(3.4).at(47, -30, 7.0), "#F6F1EA")]
     return Plate([Part("dish", body, ink=inks)], [(body, BLUE), (inks, WHITE)] + things, view=(-20, 40), ground=GROUND)
 
 
@@ -156,8 +156,9 @@ def two_watch_stand():
     for x in (-42, 42):
         base = base - prism(rect(wide + 0.4, 18.4, x, 24), 40, 3.0)
     stand = lambda x: arm.at(z=-wide / 2).at(rx=90, rz=90).at(x, 4, 14.05)
-    ring_z = 14 + 91.6 - 28.5
-    watch = lambda x, c, face_c: [(prism(circle(62).difference(circle(58)), 20, -10).at(rx=90).at(x, -8, ring_z + 0.4), c), (rod(38, 9).at(x, -8, ring_z + 30), "metal"), (rod(34, 0.5, x, -8, ring_z + 39.1), face_c), (block(1.6, 12, 0.5, x, -3, ring_z + 39.7), "#F7F7F4"), (block(9, 1.6, 0.5, x + 4, -8, ring_z + 39.7), "#F7F7F4")]
+    ring_z = 78.4  # where the middle of a closed strap hangs
+    strap = squircle(66, 62, 2.6)
+    watch = lambda x, c, face_c: [(prism(strap.difference(strap.buffer(-2)), 20, -10).at(rx=90).at(x, 3, ring_z), c), (rod(38, 9).at(x, 3, ring_z + 31), "metal"), (rod(34, 0.5, x, 3, ring_z + 40.1), face_c), (block(1.6, 12, 0.5, x, 8, ring_z + 40.7), "#F7F7F4"), (block(7.6, 1.6, 0.5, x + 4.7, 3, ring_z + 40.7), "#F7F7F4")]
     scene = [(base, GREY), (stand(-42), BLUE), (stand(42), BLUE)] + watch(-42, "#2B2D31", "#14213D") + watch(42, "#8A5A3B", "#1E1F22")
     return Plate([Part("base", base), Part("arm", arm, n=2, colour=BLUE)], scene, view=(-30, 24), ground=GROUND)
 

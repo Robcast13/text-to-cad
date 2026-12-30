@@ -176,7 +176,7 @@ def push_button_cable_winder():
     # Pictured with a cable half out.
     up = lambda f, z: f.at(z=z)
     coil = lambda turn: shapely.LineString(np.array([polar(r, a) for r, a in zip(np.linspace(20, 43, 160), np.linspace(turn, turn + 1000, 160))])).buffer(1.8)
-    ends = [line([(8, -43), (54, -27), (75, -26), (110, -34), (150, -30)], 3.6), line([(-8, 43), (-54, 27), (-75, 26), (-104, 30), (-128, 22)], 3.6)]
+    ends = [line([(8, -43), (54, -26.4), (75, -26), (110, -34), (147.9, -30)], 3.0), line([(-8, 43), (-54, 26.4), (-75, 26), (-104, 30), (-126.9, 22)], 3.0)]
     plug = [block(20, 11, 5, 158, -30, r=2), block(9, 8, 2.6, 171, -30, 1.2), block(20, 11, 5, -137, 21, r=2), block(9, 8, 2.6, -150, 21, 1.2)]
     level = disc_z + disc_t + 0.8
     scene = [(body, BLACK), (up(spring, floor + 0.5), BLACK), (up(arbor, floor + 0.3), BLACK), (up(spool, disc_z), BLUE),
@@ -269,7 +269,7 @@ def geared_phone_stand():
     ink = prism(line([(-31, 20), (-31, 3), (92, 3)], 2.0), 0.6)
     cradle = cradle - block(26.3, 9.0, quad_t + 0.4, 0, -4.4, (wide - quad_t - 0.4) / 2) - ink
     middle = wide / 2
-    cradle = cradle - along(prism(poly((5, middle - 7), (6.4, middle - 7), (26, middle - 28), (26, middle + 28), (6.4, middle + 7), (5, middle + 7)), 12), -40)
+    cradle = cradle - along(prism(poly((5, middle - 5.6), (6.4, middle - 7), (26, middle - 28), (26, middle + 28), (6.4, middle + 7), (5, middle + 5.6)), 12), -40)
     hang = lambda f: f.at(z=-wide / 2).at(0, 21.4, 0).at(rz=90 - lean).at(rx=90, rz=90).at(z=pivot)
     pin = bevel(circle(13), 2.4, 0.5, 0.0) + rod(8.0, 32.0, z=2.3) + cone(8.0, 7, 0.6, z=34.25)
     scene = [(body, BLACK), (laid(worm), BLUE), (in_place(wheel), GREY), (pin.at(ry=90).at(-18.4, 0, pivot), BLUE), (hang(cradle), BLACK), (hang(ink), WHITE)]
