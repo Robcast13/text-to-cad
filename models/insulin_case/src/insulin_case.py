@@ -342,11 +342,14 @@ def print_clip():
 
 @model
 def print_plate():
-    """Everything the case needs on one 256 x 256 bed."""
+    """Everything the case needs on one 256 x 256 bed. One color throughout: a slicer gives a second one its own
+    filament, and a prime tower that lands on a part."""
     base = base_body()
-    lid = bd.Pos(0, WIDTH + 14, 0) * lid_as_printed()
+    lid = bd.Pos(LENGTH, 2 * WIDTH + 14.7, 0) * bd.Rot(0, 0, 180) * lid_as_printed()   # its hinge faces away
     clip = bd.Pos(LENGTH + 12, 20, 0) * clip_as_printed()
     lid.label, clip.label = "lid", "clip"
+    for part in (lid, clip):
+        part.color = "#2f5fa8"
     return bd.Compound(children=[base, lid, clip], label="print_plate")
 
 
