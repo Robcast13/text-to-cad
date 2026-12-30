@@ -39,3 +39,6 @@ Floor down, 0.2 mm layers, 4 walls, 100% infill (sparse infill under the horse l
 thin), supports on for the rails: PLA as their interface, with no gap, leaves the faces that slide
 smooth. The fit check prints rim down without supports. PLA bonds poorly to PETG, so the horse sits
 on a wider key buried under 1 mm of black: it is held by its shape.
+
+Both files open in the middle of a Bambu X2D's plate, PETG on the main nozzle and PLA on the auxiliary.
+The prime tower goes in front of or behind the tray, not in the 20 mm the auxiliary nozzle misses.
