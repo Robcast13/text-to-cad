@@ -18,15 +18,15 @@ from cad import model
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import device_stand as d  # noqa: E402
 
-ARM, ARM_REACH = 8.0, 42.0  # on the shelf's top
+ARM, ARM_REACH = 10.0, 30.0  # on the shelf's top
 LEDGE, LIP, LIP_HEIGHT = 9.0, 8.0, 9.0
 TAIL = 14.0  # behind the backrest
 
 # The wedge's grip: on the board alone, in front of the bar.
-GRIP, GRIP_JAW = 18.0, 14.0
+GRIP, GRIP_JAW = 16.0, 14.0
 GAP = 2.5  # board to jaw, at the bracket's middle
 TAPER = math.tan(math.radians(3.0))
-WEDGE = (60.0, 16.0, 1.4)  # length, width, thin end
+WEDGE = (60.0, 14.0, 1.4)  # length, width, thin end
 
 HOOK_WIDTH = 26.0
 CLAMP_WIDTH, SCREW_X = 40.0, -3.0  # the screw sits low as this prints, under its pocket's roof

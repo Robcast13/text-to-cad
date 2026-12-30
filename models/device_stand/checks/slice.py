@@ -20,11 +20,11 @@ FILAMENT = "Generic PETG @BBL X2D 0.4 nozzle"
 
 ALL = 6  # nozzle variants a per-nozzle setting lists; the first is the main nozzle, standard flow
 PROCESS_CHANGES = {
-    "wall_loops": "4",
-    "sparse_infill_density": "15%",
+    "wall_loops": "5",
+    "sparse_infill_density": "10%",
     "sparse_infill_pattern": "gyroid",
     "brim_type": "outer_only",
-    "brim_width": "5",
+    "brim_width": "8",
     "brim_object_gap": "0",
     "enable_support": "0",
     "enable_prime_tower": "0",
