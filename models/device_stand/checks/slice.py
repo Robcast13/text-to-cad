@@ -20,33 +20,21 @@ FILAMENT = "Generic PETG @BBL X2D 0.4 nozzle"
 
 ALL = 6  # nozzle variants a per-nozzle setting lists; the first is the main nozzle, standard flow
 PROCESS_CHANGES = {
-    "wall_loops": "5",
-    "sparse_infill_density": "10%",
-    "sparse_infill_pattern": "gyroid",
-    "brim_type": "outer_only",
-    "brim_width": "8",
-    "brim_object_gap": "0",
+    "brim_type": "no_brim",
     "enable_support": "0",
     "enable_prime_tower": "0",
-    "initial_layer_speed": ["20"] * ALL,
-    "initial_layer_infill_speed": ["40"] * ALL,
-    "outer_wall_speed": ["100"] + ["50"] * (ALL - 1),
-    "inner_wall_speed": ["150"] * ALL,
-    "sparse_infill_speed": ["150"] * ALL,
-    "internal_solid_infill_speed": ["150"] * ALL,
-    "top_surface_speed": ["80"] * ALL,
     "curr_bed_type": "Textured PEI Plate",
 }
-FILAMENT_CHANGES = {
+FILAMENT_CHANGES = {  # the owner's saved PETG preset
     "nozzle_temperature": ["250"] * ALL,
     "nozzle_temperature_initial_layer": ["250"] * ALL,
-    "textured_plate_temp": ["75"],
-    "textured_plate_temp_initial_layer": ["75"],
+    "textured_plate_temp": ["70"],
+    "textured_plate_temp_initial_layer": ["70"],
     "first_x_layer_fan_speed": ["0"],
     "additional_cooling_fan_speed": ["0"],
     "fan_min_speed": ["20"],
     "fan_max_speed": ["50"],
-    "filament_max_volumetric_speed": ["8"] * ALL,
+    "filament_max_volumetric_speed": ["12"] * ALL,
 }
 CLEAR, BLUE = 1, 2
 COLOURS = ["#D9DDE0", "#0A2CA5"]

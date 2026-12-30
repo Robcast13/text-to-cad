@@ -31,7 +31,7 @@ WEDGE = (60.0, 14.0, 1.4)  # length, width, thin end
 
 HOOK_WIDTH = 26.0
 CLAMP_WIDTH, SCREW_X = 40.0, -3.0  # the screw sits low as this prints, under its pocket's roof
-CRADLE_ARM = 36.0
+CRADLE_ARM = 28.0
 
 # The cradle: a tray PLATE thick, hung on two hooks of the bracket.
 TRAY_WIDTH, TRAY_UP, PLATE = 150.0, 62.0, 10.0
@@ -40,7 +40,7 @@ NECK, TONGUE, TONGUE_UP, PLAY = 7.0, 4.0, 6.5, 0.3
 NECKS = (8.0, 36.0)  # each neck's lower face, up the backrest
 CORD = 17.0
 # The panel: the tray with ribs REED apart, each part of a REED_ROUND circle.
-PANEL_WIDTH, PANEL_LIP, REED, REED_ROUND = 150.0, 5.0, 6.0, 5.5
+PANEL_WIDTH, PANEL_LIP, REED, REED_ROUND = 132.0, 5.0, 6.0, 5.5
 
 p = d.slot_point
 
