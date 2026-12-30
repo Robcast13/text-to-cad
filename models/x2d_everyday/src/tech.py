@@ -96,96 +96,181 @@ def flat_pack_laptop_riser():
     return Plate([Part("side", side_, n=2), Part("bar", bar_, n=2, colour=BLUE)], scene, view=(-30, 7), ground=GROUND)
 
 
-# ---------------------------------------------------------------- 152
+# ---------------------------------------------------------------- 152 and 201: cable winders
+
+
+def mainspring(wall, arbor, thick, length, gap=0.65, strain=0.013):
+    """The middle line of a flat spring as it prints, arbor end first: coils close together against the wall,
+    then easing in to the arbor. It is drawn backwards from the wound spring, every coil lying on the next, so
+    that winding bends no part of it past `strain`."""
+    s = np.linspace(0, length, 6000)
+    ds, inner = s[1], arbor + thick / 2
+    wound = 1 / np.sqrt(inner**2 + s * (thick + 0.06) / np.pi)
+    packed = np.sqrt(np.maximum((wall - thick / 2) ** 2 - (length - s) * (thick + gap) / np.pi, inner**2))
+    r = np.maximum.accumulate(np.minimum(1 / np.maximum(wound - 2 * strain / thick, 1e-6), packed))
+    r[0] = inner
+    for k in range(1, len(r)):
+        r[k] = min(r[k], r[k - 1] + 0.35 * ds)
+    a = -np.concatenate([[0], np.cumsum(np.sqrt(ds**2 - np.diff(r) ** 2) * 2 / (r[1:] + r[:-1]))])
+    return np.column_stack([r * np.cos(a - a[-1]), r * np.sin(a - a[-1])])  # its outer end lies at angle 0
+
+
+def winder(case, inner, tip, hub, spring, tall, square, teeth, tooth, pivot, pawl, notch, window, pegs, ports, tab):
+    """The parts of a push-button winder and the heights they sit at. `tip` is the spool's radius. Pulling the cable
+    turns the spool anticlockwise and winds the spring; the pawl holds each tooth until the button lifts it."""
+    floor, disc_t, channel, lid_t = 2.4, 4.0, 5.6, 2.4  # the cable lies in the channel, on the disc
+    disc_z = floor + tall + 1.8
+    top, lever_z, wall = disc_z + disc_t + channel, disc_z - 1.0, tip + 0.9  # the lever clears the spring
+    line_, arbor_r, thick = spring
+    post = square - 4.5
+
+    def run(x, y):
+        """Where the cable crosses the ring on its straight run to a port: from a full spool to an empty one."""
+        far, at, full, cos = math.hypot(x, y), math.degrees(math.atan2(y, x)), tip - 2.5, lambda q: math.degrees(math.acos(q))
+        graze = math.degrees(3.0 / wall / math.sqrt(1 - (full / (wall + 0.8)) ** 2))
+        return at - cos(full / far) + cos(full / wall) - graze, at - cos(hub / far) + cos(hub / (wall + 1.6)) + math.degrees(3.0 / wall)
+
+    # The base. A ring round the spool keeps the cable on its disc.
+    body = bevel(case, top, 1.0) - pocket(inner, 60, floor, 0.8)
+    body = body + rod(post, disc_z + 2.4 - floor, z=floor - 0.6) + cone(post + 2.2, post, 1.1, z=floor)
+    body = body + rod(9.4, lever_z - 0.3 - floor + 0.6, *pivot, z=floor - 0.6) + rod(5.8, top - floor, *pivot, z=floor)
+    guide = ring(2 * wall + 3.2, 2 * wall).difference(move(rect(12, 3.5, wall), turn=tab))
+    body = body + prism(guide, top - floor + 0.6, floor - 0.6) - prism(sector(wall - 1, wall + 1.7, *window), 60, lever_z - 0.4)
+    body = body + union([rod(9.5, top - floor, x, y, floor) for x, y in pegs])
+    for x, y, turn in ports:  # each end leaves between two round shoulders
+        shoulder = move(shapely.box(-9, -15, 20, 15), turn=turn)
+        gap = move(rect(34, 18, -3, 0).difference(merge([circle(12, 0, 9), circle(12, 0, -9)])), turn=turn)
+        solid = move(shoulder, x, y).intersection(case.buffer(-0.5)).difference(circle(2 * wall))
+        body = body + prism(solid, top - floor, floor) - prism(merge([move(gap, x, y), sector(wall - 1, wall + 1.7, *run(x, y))]), 20, disc_z + disc_t - 0.4)
+    body = body - prism(notch, 60, lever_z - 0.4)
+    body = body - union([rod(4.3, 9, x, y, top - 7) for x, y in pegs]) - rod(3.3, 9, *pivot, z=top - 5)
+
+    # The spring: its outer end is a tab that drops into a slot in the ring.
+    root = merge([circle(2 * arbor_r + 0.4), line(line_[: len(line_) // 60], thick, "flat")])
+    end = merge([shapely.box(wall - 0.5 - thick, -1.5, wall + 4.6, 1.5), rect(2.4, 8, wall + 3.4, 0, 0.8)])
+    heel = rounded(merge([end, line(line_[-len(line_) // 60:], thick, "flat")]), 0.0, 1.0).intersection(circle(2 * wall - 0.4))
+    seat = rounded(rect(square, square), 1.0)
+    coil = merge([move(line(line_, thick, "flat"), turn=tab), move(merge([rounded(root, 0.0, 0.8), end, heel]), turn=tab)])
+    coil = coil.difference(seat.buffer(0.2)).simplify(0.01)
+    coil = prism(coil.buffer(-0.12), 0.21) + prism(coil, tall - 0.2, 0.2)  # a hair slimmer at the bed: the coils must not fuse there
+
+    # What turns: a square arbor under a disc with a ratchet rim and a hub the cable runs through.
+    arbor = bevel(seat, disc_z - floor + 2.8, 0.4, 0.4) - rod(post + 0.5, 60, z=-1) - cone(post + 3.2, post + 0.5, 1.4, z=-0.01)
+    step = 360 / teeth
+    rim = shapely.Polygon(np.vstack([polar(tip - 2 * t, step * (k + t * 0.999) + tooth) for k in range(teeth) for t in (0, 0.33, 0.66, 1)]))
+    lobes = rounded(circle(2 * hub).difference(cable_way(hub).buffer(2.25, quad_segs=12)), 4.0, 0.1)
+    spool = prism(rim, disc_t) + bevel(lobes, channel - 0.5, 0, 0.5, z=disc_t)
+    mid = (hub + tip - 2) / 2
+    arrow = sector(mid - 1.5, mid + 1.5, 100, 150).union(shapely.Polygon([polar(mid - 4, 149), polar(mid + 4, 149), polar(mid, 149 + 520 / mid)]))
+    spool = spool - prism(seat.buffer(0.15), 3.0) - prism(arrow, 1, disc_t - 0.6)
+    spool = spool - union([cone(11, 14.2, 1.7, *polar(mid, a), disc_t - 1.6) for a in (0, 200, 270)])
+
+    # The button is one end of the pawl, tall enough to fill its notch; a thin leaf keeps the other end in the ratchet.
+    def button(pressed=0.0):
+        hook, arm, head, leaf = pawl(pressed)
+        flat = rounded(merge([hook, arm, head, circle(9.0, *pivot)]), 0.3, 0.8).union(leaf).difference(circle(6.3, *pivot))
+        clear = run(*ports[0][:2])[0]
+        fence = merge([hook.difference(sector(0, 99, clear, clear + 60)), arm, head, circle(9.0, *pivot)]).difference(circle(2 * wall))
+        fence = rounded(fence, 0.3).difference(circle(6.3, *pivot))  # stands in for the ring where that is cut away
+        return prism(flat, 6.0) + prism(fence, top - lever_z - 0.4)
+
+    lid = bevel(case, lid_t, 1.0) + union([bevel(circle(4.25, -x, y), 6.4, 0, 0.6, z=lid_t - 0.01) for x, y in pegs])  # printed face down
+    lid = lid + bevel(circle(3.2, -pivot[0], pivot[1]), 4.4, 0, 0.5, z=lid_t - 0.01)
+    return body, coil, arbor, spool, button, lid, {"floor": floor, "disc": disc_z, "lever": lever_z, "cable": disc_z + disc_t + 0.8, "top": top, "lid": lid_t}
+
+
+def cable_way(hub):
+    """An easy S through the hub that comes out leaning the way the cable winds."""
+    t = np.linspace(-1, 1, 121)
+    r, a = (hub + 4) * np.abs(t), 1.5 * np.abs(t) ** 1.5
+    return shapely.LineString(np.column_stack([np.sign(t) * r * np.cos(a), np.sign(t) * r * np.sin(a)]))
+
+
+def soft(points):
+    """A run of points with its corners eased."""
+    p = np.asarray(points, float)
+    for _ in range(3):
+        cut = np.stack([0.75 * p[:-1] + 0.25 * p[1:], 0.25 * p[:-1] + 0.75 * p[1:]], 1).reshape(-1, 2)
+        p = np.vstack([p[:1], cut, p[-1:]])
+    return p
+
+
+def winder_scene(made, hub, turns, ends, plugs):
+    """The winder with a pale cable half out, seen through its lid. `ends` starts at the two ports."""
+    body, coil, arbor, spool, button, lid, z = made
+    pale, level = "#E9ECEF", z["cable"]
+    start = math.degrees(1.5 * (hub / (hub + 4)) ** 1.5)
+    x, y = ends[0][0]
+    leaves = lambda out: math.degrees(math.atan2(y, x) - math.acos(out / math.hypot(x, y)))  # the straight run to the port starts here
+    out = hub + 2.2 + 7.6 * turns
+    for _ in range(9):  # that angle hangs on how far the coil has grown, and that on the angle
+        sweep = 360 * turns + (leaves(out) - start) % 360
+        out = hub + 2.2 + 7.6 * sweep / 360
+    wrap = [line([polar(r, a) for r, a in zip(np.linspace(hub + 2.2, out, 240), np.linspace(q, q + sweep, 240))], 3.4) for q in (start, start + 180)]
+    ends = [np.vstack([polar(out, start + sweep + 180 * k), e]) for k, e in enumerate(ends)]
+    middle = cable_way(hub).intersection(circle(2 * hub + 2)).buffer(1.7)
+    scene = [(body, BLACK), (coil.at(z=z["floor"] + 0.2), BLACK), (arbor.at(z=z["floor"] + 0.2), BLACK), (spool.at(z=z["disc"]), BLUE),
+             (button(1.0).at(z=z["lever"]), BLUE), (lid.flip(z["lid"]).at(z=z["top"]), CLEAR)]
+    scene += [(prism(merge(wrap).difference(circle(2 * hub + 0.4)).union(middle), 3.4, level), pale)]
+    scene += [(prism(line(soft(e), 3.0), 3.4, level), pale) for e in ends]
+    for x, y, side in plugs:
+        scene += [(block(20, 11, 5, x, y, level - 1, 2), pale), (block(9, 8, 2.6, x + 13 * side, y, level + 0.2, 1.2), "metal")]
+    return scene
+
+
+def winder_parts(made):
+    body, coil, arbor, spool, button, lid, _ = made
+    return [Part("base", body), Part("spring", coil, plate=2), Part("arbor", arbor, plate=2), Part("spool", spool, colour=BLUE),
+            Part("button", button(), colour=BLUE), Part("lid", lid, colour=CLEAR)]
+
+
+HOW_WINDER = ("Drop the spring in with its tab in the slot, then the square peg, the spool and the button. Turn the spool {} turns along its arrow and no "
+              "further: it clicks and holds. Lay the middle of the cable in the slot, bring one end out at each side, press the lid on, press the "
+              "button. Leave it wound in when idle, so the spring keeps its pull.")
 
 
 @item(152, "Push-button cable winder", ROOM, PETG_STRONG,
       "Pull both ends of a charging cable out and it stays where you stop. Press the button and a printed spring winds it back in.",
-      "Snap spring, arbor, spool and button in. Turn the spool 6 turns along its arrow: it clicks and holds. Lay the middle of the cable in the "
-      "slot, bring one end out at each side, snap the lid on, press the button. Leave it wound in when idle, so the spring keeps its pull.",
-      fits="116 x 120 x 30 mm; a cable up to 1.2 m long and 4 mm thick", colour=BLACK, look=LOOK)
+      HOW_WINDER.format("4 and a half"), fits="116 x 120 x 34 mm; a soft cable up to 1.2 m (4 ft) long and 4 mm thick", colour=BLACK, look=LOOK)
 def push_button_cable_winder():
-    half, wall, floor = 58.0, 2.4, 2.4
-    disc_z, disc_t, channel = 17.6, 4.0, 5.6  # the spool's underside, its disc, the room the cable lies in
-    top = disc_z + disc_t + channel
-    outline = rect(2 * half, 2 * half, r=30)
-    pivot, lever_z, lever_t = np.array([16.0, -50.2]), disc_z - 2.0, 6.0
-    eye = polar(43.4, 225)
-    pegs = [(39, 39), (-39, 39), (-39.5, -39.5)]
-    ports = [(53.5, -26.0), (-53.5, 26.0)]
+    half, tip, hub = 58.0, 45.5, 22.0
+    case = rect(2 * half, 2 * half, r=30)
+    pivot = np.array([16.0, -50.2])
 
-    # The base.
-    body = bevel(outline, top, 1.0) - pocket(rect(2 * (half - wall), 2 * (half - wall), r=30 - wall), 60, floor, 0.8)
-    body = body + rod(7.0, 20.2 - floor + 0.6, z=floor - 0.6) + cone(9.2, 7, 1.1, z=floor)
-    body = body + rod(5.6, 16.4 - floor + 0.6, *eye, z=floor - 0.6)
-    body = body + rod(10.5, lever_z - 0.3 - floor + 0.6, *pivot, z=floor - 0.6) + rod(5.8, top - floor, *pivot, z=floor)
-    body = body + union([rod(9.5, top - floor, x, y, floor) for x, y in pegs])
-    inside = outline.buffer(-0.5)
-    for x, y in ports:  # each end leaves between two round shoulders
-        side = math.copysign(1, x)
-        shoulder = shapely.box(-7, -15, 4.0, 15) if side > 0 else shapely.box(-4.0, -15, 7, 15)
-        solid = move(shoulder, x, y).intersection(inside).difference(circle(2 * 46.4))
-        gap = rect(24, 18, x + side * 2, y).difference(merge([circle(12, x, y + 9), circle(12, x, y - 9)]))
-        body = body + prism(solid, top - floor, floor) - prism(gap, 20, disc_z + disc_t - 0.4)
-    body = body - prism(rect(20.4, 14, 0, -half), lever_t + 0.8, lever_z - 0.4)
-    body = body - union([rod(4.3, 9, x, y, top - 7) for x, y in pegs]) - rod(3.3, 9, *pivot, z=top - 5)
-    body = body - prism(rect(2 * half + 9, 2 * half + 9).difference(outline.buffer(-0.7)), 1.2, 8.4)  # one line round it
-
-    # The spring: ten turns from a square ring on the arbor to an eye on the base.
-    turns, thick, tall = 10.0, 1.2, 14.0
-    s = np.linspace(0, 1, 1400)
-    start = 225 + 360 * turns
-    a = np.radians(start - 360 * turns * s)
-    path = (9.4 + 31.8 * s)[:, None] * np.column_stack([np.cos(a), np.sin(a)])
-    strip = shapely.LineString(np.vstack([path, eye])).buffer(thick / 2, cap_style="flat")
-    hold = circle(18.6).union(circle(9.6, *eye))
-    square = rounded(rect(12, 12), 1.0)
-    face = strip.union(hold).difference(square.buffer(0.2)).difference(circle(6.0, *eye))
-    spring = prism(face, tall)
-
-    # What turns: a square arbor under a disc with a ratchet rim and a hub the cable runs through.
-    arbor = bevel(square, disc_z - floor - 0.5 + 2.9, 0.4, 0.4) - rod(7.5, 40, z=-1) - cone(10, 7.5, 1.3, z=-0.01)
-    count, tip, root = 30, 45.5, 43.5
-    step = 360 / count
-    rim = shapely.Polygon(np.vstack([polar(tip - (tip - root) * t, step * (k + t * 0.999) - 45.3) for k in range(count) for t in (0, 0.33, 0.66, 1)]))
-    t = np.linspace(-1, 1, 81)
-    s_path = np.column_stack([np.sign(t) * 21 * np.abs(t) * np.cos(0.85 * np.abs(t)), np.sign(t) * 21 * np.abs(t) * np.sin(0.85 * np.abs(t))])
-    slot = shapely.LineString(s_path).buffer(2.25, quad_segs=12)
-    hub = rounded(circle(34).difference(slot), 1.6, 0.1)
-    spool = prism(rim, disc_t) + bevel(hub, channel - 0.5, 0, 0.5, z=disc_t)
-    arrow = sector(37, 40, 100, 150).union(shapely.Polygon([polar(34.5, 149), polar(42.5, 149), polar(38.5, 161)]))
-    spool = spool - prism(square.buffer(0.15), 3.0) - prism(arrow, 1, disc_t - 0.6)
-    spool = spool - union([cone(11, 14.2, 1.7, *polar(31, a), disc_t - 1.6) for a in (0, 180, 270)])
-
-    # The button is one end of the pawl; a thin leaf keeps the other end in the ratchet.
-    def pawl(leaf):
+    def pawl(pressed):
         hook = shapely.Polygon(np.vstack([polar(43.9, -45.7), polar(50.6, -45.0), polar(50.9, np.linspace(-47, -72, 14)), polar(46.6, np.linspace(-72, -52, 12))]))
-        arm = shapely.box(-9, -55.0, 16, -51.4)
-        head = rect(19.4, 7.2, 0, -58.1, 1.2)
-        spring_leaf = shapely.LineString([pivot + (2, -2.4), pivot + (9, -3.0), (40.5, leaf)]).buffer(0.5, cap_style="round")
-        shape = rounded(merge([hook, arm, head, circle(9.0, *pivot)]), 0.3, 0.8).union(spring_leaf)
-        return prism(shape.difference(circle(6.3, *pivot)), lever_t)
+        leaf = line([pivot + (2, -2.4), pivot + (9, -3.0), (40.5, -53.6 + 1.4 * pressed)], 1.0)
+        return hook, shapely.box(-9, -55.0, 16, -51.4), rect(19.4, 7.2, 0, -58.1, 1.2), leaf
 
-    button = pawl(-53.6)
+    made = winder(case, rect(2 * half - 4.8, 2 * half - 4.8, r=27.6), tip, hub, (mainspring(46.2, 9.0, 1.2, 2200), 9.0, 1.2), 18.0, 12.0, 30, -45.3,
+                  pivot, pawl, rect(21.2, 14, -0.4, -half), (-86, -43.4), [(39, 39), (-39, 39), (-39.5, -39.5)], [(53.5, -26.0, 0), (-53.5, 26.0, 180)], 90)
+    ends = [[(53.5, -26.4), (75, -26), (110, -34), (147.9, -30)], [(-53.5, 26.4), (-75, 26), (-104, 30), (-126.9, 22)]]
+    scene = winder_scene(made, hub, 1, ends, [(158, -30, 1), (-137, 21, -1)])
+    return Plate(winder_parts(made), scene, view=(-14, 44), ground=GROUND)
 
-    # The lid, printed face down.
-    lid_t = 2.4
-    lid = bevel(outline, lid_t, 1.0) + union([bevel(circle(4.25, -x, y), 6.4, 0, 0.6, z=lid_t - 0.01) for x, y in pegs])
-    lid = lid + bevel(circle(3.2, -pivot[0], pivot[1]), 4.4, 0, 0.5, z=lid_t - 0.01)
 
-    # Pictured with a cable half out.
-    up = lambda f, z: f.at(z=z)
-    coil = lambda turn: shapely.LineString(np.array([polar(r, a) for r, a in zip(np.linspace(20, 43, 160), np.linspace(turn, turn + 1000, 160))])).buffer(1.8)
-    ends = [line([(8, -43), (54, -26.4), (75, -26), (110, -34), (147.9, -30)], 3.0), line([(-8, 43), (-54, 26.4), (-75, 26), (-104, 30), (-126.9, 22)], 3.0)]
-    plug = [block(20, 11, 5, 158, -30, r=2), block(9, 8, 2.6, 171, -30, 1.2), block(20, 11, 5, -137, 21, r=2), block(9, 8, 2.6, -150, 21, 1.2)]
-    level = disc_z + disc_t + 0.8
-    scene = [(body, BLACK), (up(spring, floor + 0.5), BLACK), (up(arbor, floor + 0.3), BLACK), (up(spool, disc_z), BLUE),
-             (up(pawl(-52.2), lever_z), BLUE), (lid.flip(lid_t).at(z=top), CLEAR)]
-    scene += [(prism(merge([coil(a) for a in (-20, 160)]).difference(circle(35)), 3.6, level), "#E9ECEF")]
-    scene += [(prism(e, 3.6, level), "#E9ECEF") for e in ends] + [(up(p, level - 1), "#E9ECEF" if k % 2 == 0 else "metal") for k, p in enumerate(plug)]
-    parts = [Part("base", body), Part("spring", spring, plate=2), Part("arbor", arbor, plate=2), Part("spool", spool, colour=BLUE), Part("button", button, colour=BLUE),
-             Part("lid", lid, colour=CLEAR)]
-    return Plate(parts, scene, view=(-14, 44), ground=GROUND)
+@item(201, "Round cable winder, 6 ft", ROOM, PETG_STRONG,
+      "The push-button winder as a plain round puck, with room and spring enough for a 6 ft cable. Pull both ends out, press the button and it winds back in.",
+      HOW_WINDER.format("5 and a half"), fits="146 mm across, 36 mm tall; a soft cable of 6 ft (1.8 m) up to 4 mm thick, or 2 m up to 3.5 mm", colour=BLACK, look=LOOK)
+def round_cable_winder():
+    out, tip, hub = 73.0, 60.5, 30.0
+    case, wall = circle(2 * out), out - 2.4
+    pivot = polar(65.9, -76.7)
+
+    def pawl(pressed):
+        hook = shapely.Polygon(np.vstack([polar(58.9, -56.6), polar(64.6, -56.0), polar(64.9, np.linspace(-58, -76, 12)), polar(61.7, np.linspace(-76, -61, 12))]))
+        leaf = line(np.vstack([pivot + (1.5, -1.5), polar(np.linspace(68.4, 71.3 - 1.4 * pressed, 14), np.linspace(-72, -47, 14))]), 1.2)
+        return hook, sector(64.8, 68.4, -98, -76), sector(66.8, out + 3.6, -97.6, -82.4), leaf
+
+    made = winder(case, circle(2 * wall), tip, hub, (mainspring(61.2, 10.0, 1.5, 3000), 10.0, 1.5), 20.0, 13.0, 40, -56.3,
+                  pivot, pawl, sector(wall - 2, out + 5, -99.0, -81.9), (-101, -54.3), [polar(66.8, a) for a in (45, 135, 215, -27)],
+                  [(67.5, 0, 30), (-67.5, 0, 210)], 90)
+    ends = [[(67.0, 0.3), (76, 5.4), (90, 12), (106, 4), (124, -3)], [(-67.0, -0.3), (-76, -5.4), (-88, -11), (-100, -4), (-112, 0)]]
+    made = list(made)
+    made[0] = made[0] - prism(circle(2 * out + 9).difference(case.buffer(-0.7)), 1.2, 9.0) - prism(circle(2 * out + 9).difference(case.buffer(-0.7)), 0.8, 11.6)
+    made[5] = made[5] - prism(merge([ring(2 * r + w, 2 * r - w) for r, w in ((66.5, 2.4), (62.6, 1.6), (59.6, 0.8))]), 0.6, -0.001)
+    scene = winder_scene(made, hub, 2, ends, [(134, -3, 1), (-122, 0, -1)])
+    return Plate(winder_parts(made), scene, view=(-14, 50), ground=GROUND)
 
 
 # ---------------------------------------------------------------- 151
