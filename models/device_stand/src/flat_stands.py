@@ -1,8 +1,9 @@
-"""Three stands for the same shelf and devices as device_stand.py, each made of parts that print lying
+"""Four stands for the same shelf and devices as device_stand.py, each made of parts that print lying
 down: low, on a broad foot, with nothing slimmer than 8 mm on the plate.
 
 hooks    two brackets that slip over the board and lock with a wedge; no thread
 cradle   a wide tray printed on its back, hung on one wedged bracket
+panel    the cradle as a ribbed sheet, on a blue arm
 clamps   two brackets with the thumbscrew and nut of device_stand.py
 
 Axes as used are device_stand.py's. Check: cad run checks/flat_fit.py
@@ -38,6 +39,8 @@ TRAY_LEDGE, TRAY_LIP, TRAY_RISE = 8.0, 3.0, 7.0
 NECK, TONGUE, TONGUE_UP, PLAY = 7.0, 4.0, 6.5, 0.3
 NECKS = (8.0, 36.0)  # each neck's lower face, up the backrest
 CORD = 17.0
+# The panel: the tray with ribs REED apart, each part of a REED_ROUND circle.
+PANEL_WIDTH, PANEL_LIP, REED, REED_ROUND = 150.0, 5.0, 6.0, 5.5
 
 p = d.slot_point
 
@@ -194,17 +197,53 @@ def tray_body():
     body = bd.fillet(corners, 6)
     # The cord's slot, open to the front.
     body = body - bd.Pos(0, 30.5, 0) * bd.Box(CORD, 61, 60)
+    return hung(body, "tray")
+
+
+def hung(body, label):
+    """`body` with the openings it hangs by on the arm's necks."""
     wide = CRADLE_ARM + 0.8
+    web = -PLATE + 4.4
     for low in NECKS:
         seat_z = low + NECK  # the web's lower edge, resting on the neck
-        hole = NECK + TONGUE_UP + 1.0
-        body = body - bd.Pos(0, 0, seat_z - hole / 2) * bd.Box(wide, 60, hole)
-        web = -PLATE + 4.4
-        up = TONGUE_UP + 1.0
-        body = body - bd.Pos(0, web + 20, seat_z + up / 2 - 0.01) * bd.Box(wide, 40, up + 0.02)
+        under, over = NECK + TONGUE_UP + 1.0, TONGUE_UP + 1.0
+        body = body - bd.Pos(0, web - 20, seat_z - under / 2) * bd.Box(wide, 40, under)
+        window = bd.Box(wide, 6, under + over)
+        window = bd.fillet(window.edges().filter_by(bd.Axis.Y), 1)
+        body = body - bd.Pos(0, web + 2.99, seat_z + (over - under) / 2) * window
     body = body.solids().sort_by(bd.SortBy.VOLUME)
     assert len(body) == 1
-    return d.printed(body[0], "tray", "#e9e9e6")
+    return d.printed(body[0], label, "#e9e9e6")
+
+
+def reeds(face, low, high):
+    """What to cut from a face at y=`face` to leave rounded ribs up it, their crests on the face."""
+    depth = REED_ROUND - math.sqrt(REED_ROUND**2 - (REED / 2) ** 2)
+    count = round(PANEL_WIDTH / REED)
+    plan = bd.Pos(0, face - depth / 2 + 1) * bd.Rectangle(PANEL_WIDTH + 2, depth + 2)
+    for i in range(count):
+        plan = plan - bd.Pos((i - (count - 1) / 2) * REED, face - REED_ROUND) * bd.Circle(REED_ROUND)
+    return bd.Pos(0, 0, low) * bd.extrude(plan, high - low)
+
+
+def panel_body():
+    """The tray as one ribbed sheet with a curled lip, in the slot's frame."""
+    lip = d.SLOT + TRAY_RISE + PANEL_LIP
+    outline = [(-PLATE, -TRAY_LEDGE), (lip, -TRAY_LEDGE), (lip, TRAY_RISE), (d.SLOT + TRAY_RISE, TRAY_RISE), (d.SLOT, 0), (0, 0), (0, TRAY_UP), (-PLATE, TRAY_UP)]
+    body = profile(outline, PANEL_WIDTH)
+    body = fillet_x(body, [(7, [(lip, -TRAY_LEDGE)]), (1.8, [(lip, TRAY_RISE)])])
+    face = bd.Plane.XZ * bd.Pos(0, (TRAY_UP - TRAY_LEDGE) / 2) * bd.Rectangle(PANEL_WIDTH, TRAY_UP + TRAY_LEDGE)
+    face = bd.fillet(face.vertices().group_by(bd.Axis.Z)[-1], 22)
+    face = bd.fillet(face.vertices().group_by(bd.Axis.Z)[0], 12)
+    body = (body & bd.extrude(face, 100, both=True)).solid()
+    body = body - reeds(0, 0, TRAY_UP + 1)
+    slot = bd.Pos(0, 30.5, 0) * bd.Box(CORD, 61, 60)
+    body = body - slot
+    for x in (-1, 1):  # the lip's corners at the cord
+        middle = bd.Pos(x * (CORD / 2 + 5), 30, TRAY_RISE - 5) * bd.Rot(90, 0, 0)
+        corner = bd.Pos(x * (CORD / 2 + 2.5), 30, TRAY_RISE - 2.5) * bd.Box(5, 40, 5)
+        body = body - (corner - middle * bd.Cylinder(5, 50))
+    return hung(body, "panel")
 
 
 def on_side(part, up=1):
@@ -229,6 +268,8 @@ PRINTS = {
     "nut": lambda: seated(d.nut_body(), "nut"),
     "thumbscrew": lambda: seated(d.screw_body(), "thumbscrew"),
     "arm": lambda: on_side(cradle_arm_body()),
+    "panel_arm": lambda: on_side(panel_arm_body()),
+    "panel": lambda: seated(bd.Rot(90, 0, 0) * panel_body(), "panel"),
     "tray": lambda: seated(bd.Rot(90, 0, 0) * tray_body(), "tray"),
 }
 
@@ -251,6 +292,29 @@ def cradle_parts():
     tray = d.slot_plane() * tray_body()
     tray.label = "tray"
     return [cradle_arm_body(), wedge_in_place(1), tray]
+
+
+def panel_arm_body():
+    """The cradle's arm with its seen edges eased."""
+    body = cradle_arm_body()
+    side = CRADLE_ARM / 2
+    sides = [e for e in body.edges() if abs(abs(e.center().X) - side) < 0.01]
+    top = [e for e in sides if e.center().Z > ARM - 0.01]
+    front = [e for e in sides if e.length > 15 and e.center().Y < -5 and e.center().Z > -20]
+    between = [e for e in sides if e.geom_type == bd.GeomType.CIRCLE and e.center().Z > ARM / 2 and e.center().Y < 0]
+    assert len(top) == len(front) == len(between) == 2
+    body = bd.chamfer([*top, *front, *between], 1.5)
+    for x in (-side, side):  # the end's corners, 45 degrees both ways up
+        body = body - bd.Pos(x, ARM_REACH, ARM / 2) * bd.Rot(0, 0, 45) * bd.Box(9, 9, ARM + 2)
+    assert body.is_valid and len(body.solids()) == 1
+    return d.printed(body.solid(), "panel_arm", "#2747c7")
+
+
+def panel_parts():
+    arm = panel_arm_body()
+    panel = d.slot_plane() * panel_body()
+    panel.label = "panel"
+    return [arm, wedge_in_place(1), panel]
 
 
 def clamps_parts(spread):
@@ -288,6 +352,16 @@ def cradle():
 
 
 @model
+def panel():
+    return in_place("panel", panel_parts(), ipad())
+
+
+@model
+def panel_alone():
+    return bd.Compound(label="panel_alone", children=[*panel_parts(), d.shelf_mock()])
+
+
+@model
 def clamps():
     return in_place("clamps", clamps_parts(CLAMP_IPAD_SPREAD), ipad())
 
@@ -295,4 +369,6 @@ def clamps():
 if __name__ == "__main__":
     hooks()
     cradle()
+    panel()
+    panel_alone()
     clamps()

@@ -47,6 +47,7 @@ SETS = {
     "hooks, iPad": (lambda: f.hooks_parts(f.IPAD_SPREAD), {"ipad": f.ipad(), "case 2.5 thicker": thick}),
     "hooks, iPhone": (lambda: f.hooks_parts(f.IPHONE_SPREAD), {"iphone": iphone, "plug": plug, "cord from the front": cord, "camera bump": bump}),
     "cradle": (f.cradle_parts, {"ipad": f.ipad(), "case 2.5 thicker": thick, "iphone": iphone, "plug": plug, "cord from the front": cord, "camera bump": bump}),
+    "panel": (f.panel_parts, {"ipad": f.ipad(), "case 2.5 thicker": thick, "iphone": iphone, "plug": plug, "cord from the front": cord, "camera bump": bump}),
     "clamps, iPad": (lambda: f.clamps_parts(f.CLAMP_IPAD_SPREAD), {"ipad": f.ipad(), "case 2.5 thicker": thick}),
     "clamps, iPhone": (lambda: f.clamps_parts(f.CLAMP_IPHONE_SPREAD), {"iphone": iphone, "plug": plug, "cord from the front": cord, "camera bump": bump}),
 }

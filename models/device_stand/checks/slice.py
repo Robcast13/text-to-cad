@@ -61,6 +61,10 @@ PLATES = {
         ("wedge, blue", [("wedge", BLUE, 128, 128)]),
         ("arm and tray, clear", [("arm", CLEAR, 128, 75), ("tray", CLEAR, 128, 175)]),
     ],
+    "panel": [
+        ("arm and wedge, blue", [("panel_arm", BLUE, 128, 100), ("wedge", BLUE, 128, 185)]),
+        ("panel, clear", [("panel", CLEAR, 128, 128)]),
+    ],
     "clamps": [
         ("small parts, blue", [("nut", BLUE, 100, 100), ("nut", BLUE, 156, 100), ("thumbscrew", BLUE, 100, 156), ("thumbscrew", BLUE, 156, 156)]),
         ("brackets, clear", [("clamp", CLEAR, 128, 67), ("clamp", CLEAR, 128, 189)]),
