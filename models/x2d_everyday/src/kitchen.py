@@ -7,7 +7,7 @@ import math
 
 import build123d as bd
 
-from lib.catalog import PETG, PETG_STRONG, PLA, PLA_FAST, PLA_STRONG, TWO, Part, Plate, item, shown
+from lib.catalog import PETG, PETG_FAST, PETG_STRONG, Part, Plate, item, shown
 from lib.shapes import *  # noqa: F403
 
 GROUP = "Kitchen"
@@ -49,7 +49,7 @@ def bag_handles():
     points = [(-60, -14), (60, -14), (60, 18), (46, 18), (46, 4), (-42, 4), (-42, 40), (60, 40), (60, 64), (-60, 64)]
     body = profile(points, 18, corners={0: 14, 1: 10, 2: 6.5, 3: 6.5, 4: 6, 5: 8, 6: 8, 7: 11, 8: 11, 9: 16}, edge=2.4)
     stand = bd.Rot(90, 0, 0) * body
-    return Plate([Part("handle", body, 2)], [(stand, "body"), (at(18, 46) * stand, "alt")], view=(-32, 16))
+    return Plate([Part("handle", body, 2)], [(stand, "body"), (at(18, 46) * stand, "body")], view=(-32, 16))
 
 
 def grip_hole(wide, narrow, h, teeth, bite):
@@ -103,10 +103,10 @@ def sponge_holder():
     return Plate([Part("holder", body)], [(body, "body"), (sponge, "ghost")], view=(-32, 26))
 
 
-@item(53, "Clean or dirty dishwasher sign", GROUP, TWO,
+@item(53, "Clean or dirty dishwasher sign", GROUP, PETG,
       "Ends the question for good. Flip it when the machine is done.",
       "Glue a magnet in each hole, level with both faces: it then holds either way round.",
-      needs="Two colours of PLA, two 10 x 3 mm disc magnets, a drop of superglue", fits="Any steel door")
+      needs="two 10 x 3 mm disc magnets, a drop of superglue", fits="Any steel door")
 def dishwasher_sign():
     w, d, t = 124, 44, 3.0
     base = slab(w, d, t, 9, foot=0) - rod(10.2, 10, -w / 2 + 11, 0, -1) - rod(10.2, 10, w / 2 - 11, 0, -1)
@@ -117,9 +117,9 @@ def dishwasher_sign():
     return Plate([Part("sign", body, 1, ink)], scene, view=(-14, 8))
 
 
-@item(54, "Kitchen conversion card", GROUP, TWO,
+@item(54, "Kitchen conversion card", GROUP, PETG,
       "Cups to tablespoons, ounces and millilitres, oven heat in both scales, and what a cup of flour weighs.",
-      "Hang it by the hole or stick it inside a cabinet door with a magnet.", needs="Two colours of PLA", fits="104 x 150 mm")
+      "Hang it by the hole or stick it inside a cabinet door with a magnet.", fits="104 x 150 mm")
 def conversion_card():
     w, d, t = 104, 150, 2.4
     lines, rules = [("MEASURES", 9.5, -46, 65, "left")], [(0, 57.5, 92, 1.0)]
@@ -150,9 +150,9 @@ def conversion_card():
     return Plate([Part("card", body, 1, ink)], [(read(body, t), "body"), (read(ink, t), "ink")], view=(-12, 6))
 
 
-@item(55, "Safe cooking temperatures card", GROUP, TWO,
+@item(55, "Safe cooking temperatures card", GROUP, PETG,
       "The USDA's safe inside temperatures for meat, poultry, fish, eggs and leftovers, next to the stove.",
-      "Hang it by the hole or stick it up with a magnet.", needs="Two colours of PLA", fits="104 x 134 mm; figures from the USDA's safe minimum temperature chart")
+      "Hang it by the hole or stick it up with a magnet.", fits="104 x 134 mm; figures from the USDA's safe minimum temperature chart")
 def temperature_card():
     w, d, t = 104, 134, 2.4
     lines, rules = [("COOKED?", 11, -46, 56, "left")], [(0, 47.5, 92, 1.0)]
@@ -169,7 +169,7 @@ def temperature_card():
     return Plate([Part("card", body, 1, ink)], [(read(body, t), "body"), (read(ink, t), "ink")], view=(-12, 6))
 
 
-@item(56, "Tray and cutting board rack", GROUP, PLA_STRONG,
+@item(56, "Tray and cutting board rack", GROUP, PETG_STRONG,
       "Stands baking trays, boards, lids and pans on edge in a cabinet. Four dividers go in any of five slots.",
       "Press the dividers into the base at the spacing you need.", fits="Base 224 x 122 mm, dividers 108 mm tall", infill=15)
 def board_rack():
@@ -190,7 +190,7 @@ def board_rack():
     return Plate([Part("base", base), Part("divider", divider, 4, plate=2)], scene, view=(-50, 24))
 
 
-@item(57, "Flat-pack spice steps", GROUP, PLA_STRONG,
+@item(57, "Flat-pack spice steps", GROUP, PETG_STRONG,
       "Two raised steps so you can read the jars at the back. Comes apart flat.",
       "Set both sides over the crossbar, then press the boards onto their tabs.", fits="228 mm wide, 104 mm deep; jars up to 50 mm across", infill=15)
 def spice_steps():
@@ -215,7 +215,7 @@ def spice_steps():
     return Plate([Part("board", top, 2), Part("bar", bar), Part("side", side, 2)], scene, view=(-28, 22))
 
 
-@item(58, "Tea and packet organizer", GROUP, PLA_FAST,
+@item(58, "Tea and packet organizer", GROUP, PETG_FAST,
       "Six open cells for tea bags, sauce packets, sweetener, bouillon and yeast.", fits="Cells 72 x 78 x 46 mm")
 def packet_box():
     cw, cd, h, wall = 72, 78, 48, 1.3

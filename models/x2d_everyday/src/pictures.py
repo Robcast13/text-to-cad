@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lib.catalog import BLACK, BLUE, CLEAR, GREY, HEX, WHITE  # noqa: E402
 from make import MODULES  # noqa: E402
 
 
@@ -35,11 +36,11 @@ def mesh(number, folder):
         for part in plate.parts:
             box = part.shape.bounding_box()
             pose = bd.Pos(x - box.min.X, 0, 0)
-            scene.append((pose * part.shape, "body"))
+            scene.append((pose * part.shape, part.colour))
             if part.ink is not None:
                 scene.append((pose * part.ink, "ink"))
             x += box.size.X + 8
-    data = {"view": np.array(plate.view, float), "petg": np.array(it.recipe in ("petg", "petg_strong", "aux_support")), "ground": np.array(plate.ground)}
+    data = {"view": np.array(plate.view, float), "ground": np.array(plate.ground)}
     for k, (shape, role) in enumerate(scene):
         if isinstance(shape, Form):
             data[f"v{k}"], data[f"f{k}"] = shape.mesh()
@@ -47,7 +48,7 @@ def mesh(number, folder):
             points, faces = shape.tessellate(0.05, 0.2)
             data[f"v{k}"] = np.array([(p.X, p.Y, p.Z) for p in points], np.float32)
             data[f"f{k}"] = np.array(faces, np.int32)
-        data[f"r{k}"] = np.array(it.spools[int(role) - 1][2] if role.isdigit() else role)
+        data[f"r{k}"] = np.array("lit" if role == "lit" else it.dye(role) or role)
     np.savez_compressed(folder / f"{it.name}.npz", **data)
     return it.name
 
@@ -77,11 +78,9 @@ def render(names, folder, out, size, samples):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         scene = bpy.context.scene
         data = np.load(folder / f"{name}.npz")
-        petg = bool(data["petg"])
         looks = {
-            "body": material("body", "#149C8E" if petg else "#1F55E0"),
-            "alt": material("alt", "#F0B429" if petg else "#F3EFE6"),
-            "ink": material("ink", "#FFFFFF", 0.5),
+            **{name: material(name, HEX[name], 0.5 if name == WHITE else 0.36) for name in (BLACK, GREY, BLUE, WHITE)},
+            CLEAR: material(CLEAR, HEX[CLEAR], 0.22, alpha=0.42),
             "ghost": material("ghost", "#5B6675", 0.6, alpha=0.38),
             "metal": material("metal", "#AEB4BC", 0.35, 0.8),
             "glass": material("glass", "#DCEBF2", 0.12, alpha=0.35),
@@ -94,7 +93,7 @@ def render(names, folder, out, size, samples):
             v, f = data[f"v{k}"], data[f"f{k}"]
             role = str(data[f"r{k}"])
             if role[0] == "#" and role not in looks:
-                looks[role] = material(role, role, 0.42 if petg else 0.55)
+                looks[role] = material(role, role, 0.5)
             me = bpy.data.meshes.new(f"m{k}")
             v, index = np.unique(v.round(4), axis=0, return_inverse=True)
             f = index.reshape(-1)[f]

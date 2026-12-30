@@ -66,6 +66,51 @@ class Form:
         data = self.m.to_mesh()
         return np.asarray(data.vert_properties)[:, :3], np.asarray(data.tri_verts)
 
+    @classmethod
+    def of(cls, shape, fine=0.02):
+        """A build123d solid as a mesh."""
+        if isinstance(shape, cls):
+            return shape
+        from OCP.BRepTools import BRepTools
+
+        whole = Manifold()
+        for piece in shape.solids():
+            BRepTools.Clean_s(piece.wrapped)  # a mesh left by an earlier call can join this one with gaps
+            points, faces = piece.tessellate(fine, 0.15)
+            points = np.array([tuple(p) for p in points], dtype=np.float32)
+            points, index = np.unique(points.round(5), axis=0, return_inverse=True)
+            faces = index.reshape(-1)[np.array(faces, dtype=np.uint32)]
+            faces = faces[(faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])]
+            whole = whole + Manifold(Mesh(points, faces.astype(np.uint32)))
+        return cls(whole)
+
+
+def lock(body, ink, deep=0.8, lip=0.25):
+    """Letters of one plastic held in another that it does not stick to: they widen by `lip` half-way
+    down, under the face, so they cannot drop out. Returns the body and the letters, `deep` thick."""
+    try:
+        solid = Form.of(body)
+    except Exception:  # letters that touch at a corner: start from the part before they were cut
+        solid = Form.of(body + ink) - Form.of(ink)
+    body, ink = solid, Form.of(ink)
+    low, levels, out = body.bounding_box().min.Z, {}, []
+    for piece in ink.m.decompose():  # letters on the bed, and letters at one or more heights facing up
+        z0, z1 = piece.bounding_box()[2], piece.bounding_box()[5]
+        levels.setdefault((low, 1) if z0 < low + 0.05 else (round(z1, 2), -1), []).append(Form(piece))
+    for (side, inside), pieces in levels.items():
+        face = _shape(union(pieces).m.slice(side + inside * 0.1))
+        wide = face.buffer(lip, join_style="mitre")
+        for polygon in shapely.get_parts(face):  # the middle of an O stays whole where it is small
+            for hole in getattr(polygon, "interiors", ()):
+                hole = shapely.Polygon(hole)
+                core = hole.buffer(-lip - 0.25)
+                if core.is_empty or core.area < 0.15:
+                    wide = wide.difference(hole.buffer(0.001))
+        top = side if inside > 0 else side - deep / 2
+        out += [prism(face, deep / 2 + 0.01, top - 0.01 * (inside < 0)), prism(wide, deep / 2, side + deep / 2 if inside > 0 else side - deep)]
+    ink = union(out)
+    return body - ink, ink
+
 
 def union(forms):
     return Form(Manifold.batch_boolean([f.m for f in forms], OpType.Add))
@@ -296,6 +341,14 @@ def _inset(points, by):
     return points + both / np.maximum((both * na).sum(1), 0.25)[:, None] * by
 
 
+def _stepped(face, h, foot, top, layer=0.1):
+    """`bevel` for an outline with corners tighter than its edge: the slope in steps finer than a layer."""
+    cuts = [(k * layer, foot - (k + 0.5) * layer) for k in range(int(round(foot / layer)))]
+    cuts += [(h - (k + 1) * layer, top - (k + 0.5) * layer) for k in range(int(round(top / layer)))]
+    middle = [prism(face, h - foot - top, foot)] if h - foot - top > 1e-6 else []
+    return union(middle + [prism(q, min(layer + 0.004, h - z), z) for z, by in cuts if not (q := face.buffer(-by, join_style="mitre")).is_empty])
+
+
 def bevel(face, h, foot=0.4, top=0.0, z=0.0):
     """An outline pulled up with its edges cut at 45 degrees, holes included: `foot` at the bed, `top` above."""
     whole = None
@@ -311,7 +364,7 @@ def bevel(face, h, foot=0.4, top=0.0, z=0.0):
             levels = [(0.0, foot)] + ([(foot, 0.0)] if foot else []) + ([(h - top, 0.0)] if top else []) + [(h, top)]
         loops = [_inset(loop, by) if by else loop for _, by in levels]
         if not all(shapely.Polygon(q).is_valid for q in loops):
-            raise ValueError("an edge is too tight for its bevel")
+            return _stepped(face, h, foot, top).at(z=z)
         solid = loft([np.column_stack([q, np.full(len(q), level)]) for q, (level, _) in zip(loops, levels)])
         whole = solid if whole is None else (whole - solid if hole else whole + solid)
     return whole.at(z=z)

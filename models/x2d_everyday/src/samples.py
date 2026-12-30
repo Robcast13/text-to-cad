@@ -1,4 +1,4 @@
-"""Six style samples, one for each room's look, to settle the design of models 101 to 200."""
+"""The first of each look, which the rest of 101 to 200 follow."""
 
 import math
 
@@ -6,13 +6,9 @@ import numpy as np
 import shapely
 import shapely.affinity as aff
 
-from lib.catalog import PETG_STRONG, PLA, PLA_FAST, TWO, Part, Plate, item
-from lib.form import (Form, around, bevel, block, circle, cone, cut_rect, ease, letters, line, loft, merge, move,
-                      pocket, prism, rect, reed, ring, rod, rounded, sector, skin, squircle, steps, union, wreath)
-
-GROUP = "Style samples"
-SAGE, CLAY, LATTE, COAL, CREAM = "#9DAE8C", "#C98B6B", "#C9A27C", "#2E3236", "#EFE7D6"
-ORANGE, GUN, FOREST, BRASS, OLIVE = "#F0641E", "#3D444D", "#1F4B3B", "#C79A3E", "#5F6640"
+from lib.catalog import BLACK, BLUE, CLEAR, GREY, PETG, PETG_FAST, PETG_STRONG, WHITE, Part, Plate, item
+from lib.form import (around, bevel, block, circle, cone, cut_rect, letters, line, loft, merge, move,
+                      pocket, prism, rect, ring, rod, rounded, sector, squircle, union, wreath)
 
 
 # ---------------------------------------------------------------- 175, Pebble
@@ -27,11 +23,11 @@ def tufts(u, v, n, wide, tall, depth):
     return np.maximum(depth * puff, 1.9 * (1 - (far / 3.6) ** 2))
 
 
-@item(175, "Tufted basket", GROUP, PLA_FAST,
+@item(175, "Tufted basket", "Bath and wardrobe", PETG_FAST,
       "A bathroom or shelf basket quilted all over like a Chesterfield sofa, with a rolled, swooping rim.",
       "Prints upright in one piece, no support. The quilting runs inside and out, so the wall stays thin and light.",
       fits="181 x 130 x 94 mm; the inside takes three rolled hand towels",
-      spools=(("PLA", "main", SAGE),))
+      colour=GREY, look="Pebble")
 def tufted_basket():
     n, fine, rows = 14, 40, 2.5  # diamonds round, grid steps to a diamond, diamonds up
     count = n * fine
@@ -75,19 +71,19 @@ def tufted_basket():
         spiral = shapely.LineString(np.column_stack([t * np.cos(t), t * np.sin(t)]) * (d / 2 - 2.5) / t[-1]).buffer(2.3)
         return prism(spiral, h).at(ry=90).at(-h / 2, 0, 0).at(x, y, z, turn), colour
 
-    scene = [(basket, "1"), towel(0, -25, 26, 0), towel(2, 24, 26, 180, colour="#E3D2C3"), towel(-2, 0, 63, 0, 42)]
+    scene = [(basket, GREY), towel(0, -25, 26, 0), towel(2, 24, 26, 180, colour="#E3D2C3"), towel(-2, 0, 63, 0, 42)]
     return Plate([Part("basket", basket)], scene, view=(-28, 27), ground="#D9CFC2")
 
 
 # ---------------------------------------------------------------- 183, Slat
 
 
-@item(183, "Slatted lantern lamp", GROUP, PLA,
+@item(183, "Slatted lantern lamp", "Home, light and plants", PETG,
       "A small table lantern: 30 slats round a softly swelling body, with light glowing between them.",
       "Drop a battery puck light in the base, or Bambu's LED lamp kit in the adapter ring, and set the shade over it. The cap lifts for the switch.",
       needs="a puck light up to 87 mm across and 28 mm tall, or Bambu's LED Lamp Kit 001. LED only, never a flame",
       fits="112 mm across, 225 mm tall with the handle",
-      spools=(("PLA", "main", LATTE), ("PLA", "main", "#F7F3EA"), ("PLA", "main", COAL)))
+      colour=BLACK, look="Slat")
 def slatted_lantern_lamp():
     n, tall, deep = 30, 138.0, 4.6
     count = 360
@@ -106,7 +102,7 @@ def slatted_lantern_lamp():
     # Slats stand proud of plain bands; three thin hoops behind them hold them straight as they print.
     zs = np.linspace(0, tall, 60)
     line_out = [(radius(z) + deep - 0.6, z) for z in zs]
-    line_in = [(radius(z) - 0.0, z) for z in zs[::-1]]
+    line_in = [(radius(z), z) for z in zs[::-1]]
     blade = prism(shapely.Polygon(line_out + line_in), 3.0).at(rx=90).at(0, 1.5, 0)
     cage = union([blade.at(rz=360 * k / n) for k in range(n)])
     cage = cage + hoop(0, 7, deep, foot=0.5) + hoop(tall - 9, tall, deep, under=deep - 0.9, over=0.8)
@@ -150,98 +146,12 @@ def slatted_lantern_lamp():
     handle = bevel(merge([arch, feet]), 6, 0.4, 0.4)
 
     z = 13.2
-    scene = [(base, "3"), (shade.at(z=z), "1"), (cap.flip(tall + z + 10.8), "3"),
-             (handle.at(rx=90).at(0, 3, tall + z + 10.8), "1"),
+    scene = [(base, BLACK), (shade.at(z=z), BLACK), (cap.flip(tall + z + 10.8), BLACK),
+             (handle.at(rx=90).at(0, 3, tall + z + 10.8), BLACK),
              (diffuser.at(z=z + 7.2), "lit"), (rod(80, 14, z=2.6), "glow")]
-    parts = [Part("shade", shade), Part("handle", handle), Part("diffuser", diffuser, plate=3, spool=2), Part("base", base, plate=2, spool=3), Part("cap", cap, plate=2, spool=3),
-             Part("led_kit_adapter", adapter, plate=2, spool=3)]
+    parts = [Part("shade", shade), Part("handle", handle), Part("diffuser", diffuser, plate=3, colour=CLEAR), Part("base", base, plate=2, colour=BLACK), Part("cap", cap, plate=2, colour=BLACK),
+             Part("led_kit_adapter", adapter, plate=2, colour=BLACK)]
     return Plate(parts, scene, view=(-20, 12), ground="#8E857A")
-
-
-# ---------------------------------------------------------------- 152, Retro
-
-
-@item(152, "Turntable cable reel", GROUP, TWO,
-      "A desk cable reel that works like a record player: spin the record and the cable winds up underneath.",
-      "Lift out the record, lay the cable's middle in the slot under it, put it back and spin. Drop the needle in one of the dots to lock it.",
-      fits="138 x 108 x 34 mm; winds about 3 m of 4 mm charging cable",
-      spools=(("PLA", "main", CREAM), ("PLA", "aux", ORANGE), ("PLA", "main", COAL)))
-def turntable_cable_reel():
-    w, d, px, r = 138, 108, -14.5, 14
-    outline = rect(w, d, r=r)
-    deck_t, depth = 2.4, 20.0
-
-    tub = bevel(outline, depth, 0.6) - pocket(rect(w - 5, d - 5, r=r - 2.5), 40, 2.0, 1.2)
-    tub = tub + rod(10, 15.4, px, 0, 1.9)
-    way = prism(merge([circle(7.2), rect(7.2, 40, 0, 20)]), 60).at(rx=90, rz=90)  # out for the cable, one each side
-    tub = tub - way.at(-69 - 50, -34, 6) - way.at(69 - 10, 34, 6)
-    # A shadow line above a plain foot.
-    core = prism(rect(w - 2, d - 2, r=r - 1), 2.4, 2.8) + bevel(outline, 2.4, 1.0, z=4.2)
-    tub = tub - (prism(rect(w + 4, d + 4), 2.4, 2.8) - core)
-
-    # The deck, face down: three stripes run in from the left, under the record, and turn for the front edge.
-    stripes = []
-    for k, wide in enumerate((7.0, 7.0, 7.0)):
-        y, x, bend = 18 - k * 10, 58 - k * 10, 30 - k * 10
-        path = [(-80, y), (x - bend, y)] + [(x - bend + bend * math.cos(a), y - bend + bend * math.sin(a)) for a in np.linspace(math.pi / 2, 0, 24)] + [(x, -70)]
-        stripes.append(line(path, wide, "flat"))
-    well = circle(90, px)
-    stripes = merge(stripes).intersection(rect(w - 7, d - 7, r=r - 3.5)).difference(circle(95, px))
-    words = letters("STEREO", "righteous-400", 4.2, -63.5, 47.6, "left", 0.4)
-    holes = merge([well, circle(10.4, 52, 36), circle(6.4, 52, -22)])
-    face = merge([stripes, words]).difference(holes.buffer(1.2))
-    deck = bevel(outline.difference(holes), deck_t, 0.0)
-    lip = rect(w - 5.6, d - 5.6, r=r - 2.8).difference(rect(w - 9.6, d - 9.6, r=r - 4.8)).difference(merge([rect(30, 12, -70, -34), rect(30, 12, 70, 34)]))
-    deck = deck + prism(lip.difference(well.buffer(1)), 3.0, deck_t - 0.01)
-    ink = prism(face, 0.6).mirror(1)
-    deck = deck.mirror(1) - ink
-
-    # The record, face down: grooves, strobe dots the needle drops into, a label.
-    label = merge([circle(34), ring(39, 37)])
-    title = merge([letters("SIDE A", "righteous-400", 3.6, 0, 9.5), letters("33", "righteous-400", 3.6, -11, 0), letters("45", "righteous-400", 3.6, 11, 0),
-                   letters("3 METRES", "righteous-400", 2.9, 0, -9.2)])
-    label = label.difference(title).difference(circle(7))
-    rec_ink = prism(label, 0.6).mirror(1)
-    record = bevel(circle(88), 2.8, 0.5, 0.4)
-    record = record - union([prism(ring(2 * q + 0.9, 2 * q - 0.9), 0.4, -0.01) for q in (22, 24, 26, 28, 30, 32)])
-    dots = [(37.5 * math.cos(math.radians(a)), 37.5 * math.sin(math.radians(a))) for a in range(0, 360, 12)]
-    record = record - union([rod(3.6, 9, x, y, -1) for x, y in dots]) - rec_ink
-    hub = rounded(circle(40).difference(rect(60, 6.8, 0, 11.6)), 1.2)
-    record = record + bevel(hub, 14.4, 0, 0.8, z=2.7) - rod(10.8, 30, z=3.4)
-
-    # The arm hangs on a tower and lifts to swing: counterweight, S-bend, head with a needle.
-    reach = 62.0
-    s = [(-13, 0), (12, 0), (26, 3.5), (reach - 16, 3.5), (reach - 6, 0), (reach, -1.5)]
-    arm = merge([line(s, 5.4), circle(15, -15), circle(15), move(rect(17, 9.6, r=1.6), reach + 1, -1.5, -14), rect(3, 17, -24.5, r=1)])
-    arm = bevel(rounded(arm, 0.6, 1.2), 5, 0.5, 0.5)
-    arm = arm + bevel(circle(7.6), 15, 0, 0.8) + bevel(circle(2.9, reach + 1, -1.5), 14.4, 0, 0.7)
-    tower = bevel(circle(18), 8.6, 0.5, 1.0).at() - rod(8.2, 40, z=-1)
-    tower = (rod(10.1, 5.0) + bevel(circle(18), 8.6, 0.0, 1.0, z=2.2) - rod(8.2, 40, z=-1)).flip(10.8)
-    knob = union([rod(1.2, 4.6, 7.0 * math.cos(t), 7.0 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)]) + bevel(circle(14), 5, 0.5, 0) + rod(6.1, 9.2)
-    knob = knob - rod(3.7, 4.2, z=-0.01)
-
-    lift = depth + 0.01
-    deck_top = lift + deck_t
-    rec_top = 2.0 + 0.4 + 17.1 + 5.2
-    tip = np.array([reach + 1, 1.5])  # the needle, seen from above
-    swing = min(np.arange(190, 260, 0.1), key=lambda a: abs(np.hypot(*(_turn(tip, a) + (52 - px, 36))) - 37.5))
-    needle = _turn(tip, swing) + (52 - px, 36)
-    facing = math.degrees(math.atan2(needle[1], needle[0]))
-    facing -= 12 * round(facing / 12)
-    scene = [(tub, "1"), (deck.flip(deck_t).at(z=lift), "1"), (ink.flip(deck_t).at(z=lift), "2"),
-             (record.flip(rec_top).at(px, rz=facing), "3"), (rec_ink.flip(rec_top).at(px, rz=facing), "2"),
-             (tower.flip(10.8).at(52, 36, deck_top - 2.2), "2"), (knob.flip(9.2).at(52, -22, deck_top - 4.2), "2"),
-             (arm.at(rx=180).at(z=5).at(rz=swing).at(52, 36, deck_top + 8.7), "3")]
-    cable = [(-69 + t * 4, -34 + 5 * math.sin(t / 3.2) * min(1, t / 6)) for t in np.linspace(-26, 0, 60)]
-    scene.append((prism(line(cable, 4), 4, 2.6), "#F4F1EA"))
-    parts = [Part("tub", tub), Part("deck", deck, ink=ink), Part("record", record, ink=rec_ink, plate=2, spool=3), Part("arm", arm, plate=2, spool=3),
-             Part("tower", tower, plate=2, spool=2), Part("knob", knob, plate=2, spool=2)]
-    return Plate(parts, scene, view=(-24, 42), ground="#DDB98C")
-
-
-def _turn(point, degrees):
-    a = math.radians(degrees)
-    return np.array([point[0] * math.cos(a) - point[1] * math.sin(a), point[0] * math.sin(a) + point[1] * math.cos(a)])
 
 
 def _loop(r, z, turn):
@@ -254,11 +164,11 @@ def _loop(r, z, turn):
 CARE = (("TUBE", "EVERY 2 MONTHS"), ("DESICCANT", "EVERY 5 WEEKS"), ("CUTTER", "EVERY 8 ROLLS"), ("CAMERA", "EVERY 6 MONTHS"))
 
 
-@item(102, "Printer care dial", GROUP, TWO,
+@item(102, "Printer care dial", "Printer care", PETG,
       "Four click wheels that show when the feed tube, desiccant, cutter and camera are next due.",
       "Turn a wheel with your thumb until the month (or, for the cutter, the number of rolls) sits in the window. It clicks and stays.",
       fits="210 x 73 x 9 mm, leaning in its two feet",
-      spools=(("PLA", "main", GUN), ("PLA", "aux", ORANGE), ("PLA", "main", "#ECE8DF")))
+      colour=GREY, look="Workshop")
 def printer_care_dial():
     n, pitch, w, low, high, wheel = 4, 49.0, 210.0, -36.0, 32.0, 23.5
     axis, face_t, room, back_t = 15.0, 2.4, 4.3, 2.4
@@ -324,115 +234,26 @@ def printer_care_dial():
 
     total = face_t + room + back_t
     values = (3, 1, 8, 6)
-    scene = [(front.flip(0).at(z=0), "1"), (ink_solid.flip(0), "2")]
+    scene = [(front.flip(0).at(z=0), GREY), (ink_solid.flip(0), WHITE)]
     for x, v in zip(xs, values):
-        scene += [(disc.flip(0).at(z=-face_t - 0.3).at(x, axis, rz=30 * (v - 1)), "3"), (num.flip(0).at(z=-face_t - 0.3).at(x, axis, rz=30 * (v - 1)), "2")]
-    scene.append((back.at(z=-total), "1"))
+        scene += [(disc.flip(0).at(z=-face_t - 0.3).at(x, axis, rz=30 * (v - 1)), BLUE), (num.flip(0).at(z=-face_t - 0.3).at(x, axis, rz=30 * (v - 1)), WHITE)]
+    scene.append((back.at(z=-total), GREY))
     up = [(f.at(0, -low, 0).at(rx=90).at(0, -total / 2, 0).at(rx=-lean).at(0, 0, 4.7), role) for f, role in scene]
     for x in (-90, 90):
-        up.append((foot.at(rx=90).at(rz=-90).at(x - 7, 0, 0), "1"))
-    parts = [Part("face", front, ink=ink_solid), Part("wheel", disc, n=4, ink=num, plate=2, spool=3), Part("back", back, plate=3), Part("foot", foot, n=2, plate=3)]
+        up.append((foot.at(rx=90).at(rz=-90).at(x - 7, 0, 0), GREY))
+    parts = [Part("face", front, ink=ink_solid), Part("wheel", disc, n=4, ink=num, plate=2, colour=BLUE), Part("back", back, plate=3), Part("foot", foot, n=2, plate=3)]
     return Plate(parts, up, view=(-22, 20), ground="#C9CDD2")
 
 
-# ---------------------------------------------------------------- 123, Apothecary
+# ---------------------------------------------------------------- 126, Field
 
 
-@item(123, "Case for one 1 ml syringe", GROUP, TWO,
-      "A slim, reeded pocket case for one capped 1 ml insulin syringe, with a brass sunburst lid that slides and clicks.",
-      "Lay the capped syringe in with its wings in the cross slot, then slide the lid home. Nothing touches the plunger. For unused, capped syringes.",
-      fits="153 x 30 x 19 mm; holds the syringe empty or drawn back as far as 30 units",
-      spools=(("PLA", "main", FOREST), ("PLA", "aux", BRASS)))
-def case_for_one_1_ml_syringe():
-    # x runs along the syringe from the tip of its cap.
-    left, right, wide, floor, room, lid_t = -7.0, 146.0, 30.0, 2.0, 14.4, 2.8
-    ledge, tall, axis = floor + room, floor + room + lid_t, floor + 7.2
-    middle = (left + right) / 2
-    outline = rect(right - left, wide, middle, 0, 10)
-    count, reeds = 1520, 76
-
-    def dress(u, z):
-        """Half-round reeds between a plain foot and a plain rim."""
-        fade = np.clip(min(z - 3.2, 14.6 - z) / 1.2, 0, 1)
-        return -(0.55 - z if z < 0.55 else 0) - (1.2 - reed(u, reeds, 1.2)) * fade - (0.5 - (tall - z) if z > tall - 0.5 else 0)
-
-    body = skin(outline, steps((0, 0.55, 0.55), (0.55, 3.2, 2), (3.2, 4.4, 0.4), (4.4, 13.4, 9), (13.4, 14.6, 0.4), (14.6, tall - 0.5, 2), (tall - 0.5, tall, 0.5)), dress, count)
-
-    # The bed for the syringe: a slim channel, a finger well, a cross slot for the wings, room for the plunger.
-    swell = [(x, 5.5 + 4.7 * math.exp(-(((x - 58) / 17) ** 4))) for x in np.linspace(-2.2, 90, 70)]
-    bed = merge([shapely.Polygon(swell + [(x, -y) for x, y in swell[::-1]]), rect(12, 11, 95), shapely.box(100.4, -10.5, 141.8, 10.5)])
-    bed = rounded(bed, 2.0, 0.8)
-    body = body - pocket(bed, 40, floor, 0.8)
-    groove = merge([circle(8.4), rect(8.4, 40, 0, 20)])
-    for x0, x1 in ((9, 17), (91, 100.4)):
-        rib = block(x1 - x0, 12.5, room, (x0 + x1) / 2, 0, floor - 0.01)
-        body = body + (rib - prism(groove, 60).at(rx=90, rz=90).at(x0 - 10, 0, axis))
-    for y in (-8.9, 8.9):
-        body = body + block(2.6, 3.6, room, 104.4 + 1.3, y, floor - 0.01)
-
-    # The lid slides in a dovetail; its open end carries the case's own curve.
-    def wedge(half_low, half_high, x0, x1, z0, h):
-        return prism(shapely.Polygon([(-half_low, 0), (half_low, 0), (half_high, h), (-half_high, h)]), x1 - x0).at(rx=90, rz=90).at(x0, 0, z0)
-
-    slide = 0.2
-    body = body - wedge(12.5 + slide, 11.1 + slide, -3.4 - slide, 200, ledge, lid_t + 0.01)
-    lid = wedge(12.5, 11.1, -3.4, 200, ledge + 0.25, lid_t - 0.25) & skin(outline, [ledge, tall - 0.5, tall], lambda u, z: np.zeros(1) - (0.5 if z == tall else 0), count)
-
-    # The click: a slit by each edge leaves a springy strip whose bump drops into a dimple in the groove.
-    def bump(low, high, side, long=3.0):
-        def lens(half):
-            x = np.linspace(-long, long, 25)
-            edge = np.column_stack([130 + x, half - 0.45 + 0.45 * np.cos(np.pi / 2 * x / long)])
-            return (np.vstack([edge, [[130 + long, half - 1.4], [130 - long, half - 1.4]]]) * (1, side))[::-side]
-        return loft([np.column_stack([lens(half), np.full(27, z)]) for half, z in ((low, ledge + 0.25), (high, tall))])
-
-    for side in (-1, 1):
-        lid = lid - block(30, 0.85, 20, 127, side * 9.8, ledge) + bump(12.95, 11.55, side)
-        body = body - bump(13.2, 11.8, side, 3.3)
-
-    # Its face: a fan at each end, a double line round the edge, the size in the middle.
-    strip = shapely.box(-3.4, -11.1, right - 0.5, 11.1).intersection(outline.buffer(-0.5))
-    frame = strip.buffer(-2.3).difference(strip.buffer(-3.1))
-    inner = strip.buffer(-4.1)
-    fans = []
-    for x, way in ((right - 6.2, 180), (-1.2, 0)):
-        reach = 46
-        rays = [shapely.Polygon([(4.2 * math.cos(a - 0.035), 4.2 * math.sin(a - 0.035)), (4.2 * math.cos(a + 0.035), 4.2 * math.sin(a + 0.035)),
-                                 (reach * math.cos(a + 0.047), reach * math.sin(a + 0.047)), (reach * math.cos(a - 0.047), reach * math.sin(a - 0.047))]) for a in np.radians(np.arange(-84, 85, 12))]
-        fan = merge(rays).intersection(sector(4.2, reach, -90, 90)).difference(sector(12.4, 13.2, -90, 90)).difference(sector(27, 27.8, -90, 90))
-        fans.append(move(merge([fan, circle(4.4)]), x, 0, way))
-    plate = rect(39, 13.4, middle + 1.5, 0)
-    size = letters("1 ML", "limelight-400", 7.2, middle + 1.5, 0, track=0.6)
-    bracket = plate.difference(plate.buffer(-0.8, join_style="mitre"))
-    face = merge([merge(fans).intersection(inner).difference(plate.buffer(1.2, join_style="mitre")), frame, bracket, size]).buffer(-0.02)
-    turned = lambda f: f.flip(tall)
-    ink = turned(prism(face, 0.6, tall - 0.6))
-    lid = turned(lid) - ink
-
-    # Pictured shut, and open with a syringe in it.
-    def syringe(units):
-        out = 16.75 + 0.575 * units
-        bits = [(rod(6.8, 42), "#E8772E"), (rod(8.7, 4, z=40), "#E8772E"), (rod(6.6, 59, z=43), "glass"), (rod(4.4, 40, z=46), "#F4F4F2"),
-                (prism(rect(8, 19.2, r=3.5), 1.6, 101.5), "#F2F4F5"), (rod(4.6, out, z=103), "#F4F4F2"), (rod(11.5, 1.6, z=103 + out - 1.6), "#F4F4F2")]
-        return [(f.at(ry=90).at(0, 0, axis), role) for f, role in bits]
-
-    def lay(things, x, y, turn):
-        return [(f.at(-middle).at(x, y, 0, turn), role) for f, role in things]
-
-    lid_up, ink_up = lid.flip(tall), ink.flip(tall)
-    scene = lay([(body, "1"), (lid_up, "1"), (ink_up, "2")], 0, -26, 0) + lay([(body, "1"), (lid_up.at(118), "1"), (ink_up.at(118), "2")] + syringe(10), -30, 22, 0)
-    return Plate([Part("case", body), Part("lid", lid, ink=ink)], scene, view=(-20, 46), ground="#C9B898")
-
-
-# ---------------------------------------------------------------- 148, Field
-
-
-@item(148, "Cold travel case", GROUP, PETG_STRONG,
+@item(126, "Cold travel case", "Vials and syringes", PETG_STRONG,
       "A rugged cooler for vials: an ice pack underneath, an air gap, and a lift-out tray that cradles twelve vials and a stack of pads.",
       "Freeze a slim ice pack, drop it in the bottom, set the tray over it and snap both latches. The air gap keeps vials off the ice. It is not insulated, and how long it stays cold is untested.",
       needs="a slim ice pack up to 152 x 102 x 18 mm. All hinges, pins and latches are printed",
       fits="four 10 ml and eight 3 ml vials, plus sealed pads. 173 x 143 x 55 mm",
-      spools=(("PETG", "main", OLIVE), ("PETG", "aux", ORANGE), ("PETG", "main", COAL)))
+      colour=GREY, look="Field")
 def cold_travel_case():
     iw, idp, wall, proud, floor = 162.0, 114.0, 2.4, 2.0, 2.4
     split, lid_h = 43.2, 11.8
@@ -560,13 +381,13 @@ def cold_travel_case():
     lie = lambda f, x, y, z: f.at(ry=90).at(x, y, z)
 
     def case(opened, let_go):
-        out = [(body, "1"), (swing(lid, opened), "1"), (swing(ink, opened), "2")]
+        out = [(body, GREY), (swing(lid, opened), GREY), (swing(ink, opened), WHITE)]
         for g in (-46, 46):
-            out += [(hinge_pin.at(g - 18.5, hy, hz - 1.8), "3"), (latch_pin.at(g - 21.5, ly, low_z - 1.8), "3"),
-                    (swing(latch_pin.at(g - 21.5, ly, high_z - 1.8), opened), "3"), (latch.at(rx=90, rz=90).at(rx=let_go).at(g - 15.1, ly, low_z), "2")]
+            out += [(hinge_pin.at(g - 18.5, hy, hz - 1.8), BLACK), (latch_pin.at(g - 21.5, ly, low_z - 1.8), BLACK),
+                    (swing(latch_pin.at(g - 21.5, ly, high_z - 1.8), opened), BLACK), (latch.at(rx=90, rz=90).at(rx=let_go).at(g - 15.1, ly, low_z), BLUE)]
         return out
 
-    full = case(104, 100) + [(tray.at(z=rest), "3")]
+    full = case(104, 100) + [(tray.at(z=rest), BLACK)]
     caps = ("#C8CDD2", "#3F6FB5", "#C8CDD2", "#B5483F")
     for k, y in enumerate(big_y):
         full += [(lie(rod(22.2, 46), mid + 0.8, y, centre), "glass"), (lie(rod(20.4, 26, z=1), mid + 0.8, y, centre), "#E9F0F2"), (lie(rod(14, 8, z=46), mid + 0.8, y, centre), caps[k])]
@@ -575,8 +396,8 @@ def cold_travel_case():
     for k in range(5):
         full.append((block(55, 47, 1.0, (right + end) / 2, (y0 + 1.6 + pad_top) / 2, rest + 1.7 + 1.3 * k), "#F3F5F7"))
     scene = [(f.at(88, 78, 0), role) for f, role in full] + [(f.at(-88, -48, 0), role) for f, role in case(0, 0)]
-    parts = [Part("body", body), Part("lid", lid.at(z=0).flip(top), ink=ink.flip(top), plate=2), Part("tray", tray, plate=3, spool=3),
-             Part("latch", latch, n=2, plate=4, spool=2), Part("hinge_pin", hinge_pin, n=2, plate=3, spool=3), Part("latch_pin", latch_pin, n=4, plate=3, spool=3)]
+    parts = [Part("body", body), Part("lid", lid.at(z=0).flip(top), ink=ink.flip(top), plate=2), Part("tray", tray, plate=3, colour=BLACK),
+             Part("latch", latch, n=2, plate=4, colour=BLUE), Part("hinge_pin", hinge_pin, n=2, plate=3, colour=BLACK), Part("latch_pin", latch_pin, n=4, plate=3, colour=BLACK)]
     return Plate(parts, scene, view=(-20, 33), ground="#B9B5A6")
 
 

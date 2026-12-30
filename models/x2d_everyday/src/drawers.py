@@ -1,11 +1,10 @@
 """Models 37-48: a drawer system on the open Gridfinity grid (42 mm cells, 7 mm heights), so it also takes
 the thousands of free bins other people have drawn. `cad run src/drawers.py` opens them."""
 
-import math
 
 import build123d as bd
 
-from lib.catalog import PLA, PLA_FAST, Part, Plate, item, shown
+from lib.catalog import PETG, PETG_FAST, Part, Plate, item, shown
 from lib.shapes import *  # noqa: F403
 
 GROUP = "Drawer system"
@@ -59,7 +58,7 @@ def bin_body(nx, ny, units, lip=True):
         body = body + bd.Pos(x, y, 0) * foot()
     if lip:
         # The next bin's feet sit in here.
-        mouth = grow(w - 5.2, d - 5.2, 1.15, 0.7, h - 0.0) + straight(w - 3.8, d - 3.8, 1.85, 1.8, h + 0.7) + grow(w - 3.8, d - 3.8, 1.85, 2.0, h + 2.5)
+        mouth = grow(w - 5.2, d - 5.2, 1.15, 0.7, h) + straight(w - 3.8, d - 3.8, 1.85, 1.8, h + 0.7) + grow(w - 3.8, d - 3.8, 1.85, 2.0, h + 2.5)
         body = body - mouth
     return body
 
@@ -102,14 +101,14 @@ def simple_bin(nx, ny, units, **kwargs):
     return one(bin_body(nx, ny, units, kwargs.get("lip", True)) - hollow(nx, ny, units, **kwargs))
 
 
-@item(37, "Drawer grid, 5 x 5", GROUP, PLA,
+@item(37, "Drawer grid, 5 x 5", GROUP, PETG,
       "The base every bin in this group clicks into. One plate covers 210 x 210 mm of a drawer or desk.",
       "Lay it in the drawer. Print more and set them side by side for a bigger one.", fits="209.5 x 209.5 mm, 25 cells", brim=False)
 def grid_5x5():
     return Plate([Part("grid", base_plate(5, 5))], view=(-30, 42))
 
 
-@item(38, "Desktop tray base, 4 x 2", GROUP, PLA,
+@item(38, "Desktop tray base, 4 x 2", GROUP, PETG,
       "The same grid with a floor and a rim: a neat island on the desk for the bins you use daily.",
       fits="174 x 90 mm, 8 cells")
 def tray_4x2():
@@ -117,31 +116,31 @@ def tray_4x2():
     return Plate([Part("tray", base)], view=(-30, 40))
 
 
-@item(39, "Small bins, set of 6", GROUP, PLA,
+@item(39, "Small bins, set of 6", GROUP, PETG,
       "One-cell cups for screws, SIM pins, rings and guitar picks. They stack.", fits="1 x 1 cell, 21 mm tall")
 def bins_1x1():
     b = simple_bin(1, 1, 3)
     base = base_plate(3, 2)
-    scene = [(base, "alt")] + [(at(x, y) * b, "body") for x, y in grid(3, 2, CELL)[:5]] + [(at(CELL, CELL / 2, 30) * b, "body")]
+    scene = [(base, "#2B2D31")] + [(at(x, y) * b, "body") for x, y in grid(3, 2, CELL)[:5]] + [(at(CELL, CELL / 2, 30) * b, "body")]
     return Plate([Part("bin", b, 6)], scene)
 
 
-@item(40, "Label bins, set of 4", GROUP, PLA,
+@item(40, "Label bins, set of 4", GROUP, PETG,
       "Two-cell bins with a label shelf at the back and a curved front, so small parts slide up under a finger.",
       "Write on tape and stick it on the shelf.", fits="2 x 1 cells, 28 mm tall")
 def bins_2x1():
     b = simple_bin(1, 2, 4, scoop=11, label=11)
-    scene = [(at(CELL * k) * b, "body") for k in range(4)] + [(at(1.5 * CELL, 0, -4.65) * base_plate(4, 2), "alt")]
+    scene = [(at(CELL * k) * b, "body") for k in range(4)] + [(at(1.5 * CELL, 0, -4.65) * base_plate(4, 2), "#2B2D31")]
     return Plate([Part("bin", b, 4)], scene, view=(-28, 40))
 
 
-@item(41, "Four-way bin", GROUP, PLA,
+@item(41, "Four-way bin", GROUP, PETG,
       "Splits a square bin into quarters for paper clips, pins, rubber bands and batteries.", fits="2 x 2 cells, 28 mm tall")
 def bin_quarters():
     return Plate([Part("bin", simple_bin(2, 2, 4, cells=(2, 2), scoop=9), 2)], [(simple_bin(2, 2, 4, cells=(2, 2), scoop=9), "body")], view=(-30, 42))
 
 
-@item(42, "Long pen tray", GROUP, PLA,
+@item(42, "Long pen tray", GROUP, PETG,
       "A four-cell trough for pens, a stylus, tweezers or a toothbrush.", fits="4 x 1 cells, 164 mm long inside, 21 mm tall")
 def pen_tray():
     b = simple_bin(4, 1, 3)
@@ -158,7 +157,7 @@ def holder(nx, ny, units, cutter, spots, low):
     return one(body)
 
 
-@item(43, "AA battery block", GROUP, PLA,
+@item(43, "AA battery block", GROUP, PETG,
       "Twenty-five AA cells standing in rows, so you see at a glance when to buy more.", fits="2 x 2 cells, 25 AA")
 def block_aa():
     b = holder(2, 2, 4, rod(14.9, 60) + cone(14.9, 17.1, 1.1, 0, 0, 28 - 6 - 1.09), grid(5, 5, 16.1), 6)
@@ -166,7 +165,7 @@ def block_aa():
     return Plate([Part("block", b)], [(b, "body")] + cells)
 
 
-@item(44, "AAA battery block", GROUP, PLA,
+@item(44, "AAA battery block", GROUP, PETG,
       "Eighteen AAA cells in half the space of a shoebox corner.", fits="2 x 1 cells, 18 AAA")
 def block_aaa():
     spots = grid(6, 3, 13.1, 12.6)
@@ -175,7 +174,7 @@ def block_aaa():
     return Plate([Part("block", b)], [(b, "body")] + cells)
 
 
-@item(45, "Screwdriver bit block", GROUP, PLA,
+@item(45, "Screwdriver bit block", GROUP, PETG,
       "Twenty-one quarter-inch bits, held upright and easy to pick out.", fits="2 x 1 cells, 1/4 inch hex bits")
 def block_bits():
     hexa = bd.extrude(bd.RegularPolygon(6.75 / 2, 6, major_radius=False), 60)
@@ -185,14 +184,14 @@ def block_bits():
     return Plate([Part("block", b, 2)], [(b, "body")] + bits)
 
 
-@item(46, "Six-way sorting tray", GROUP, PLA,
+@item(46, "Six-way sorting tray", GROUP, PETG,
       "Half a drawer of coins, keys, chargers and earbuds, kept apart.", fits="4 x 3 cells, 28 mm tall")
 def tray_six():
     b = simple_bin(4, 3, 4, cells=(3, 2), rib=1.6)
     return Plate([Part("tray", b)], view=(-30, 44))
 
 
-@item(47, "Precision tool block", GROUP, PLA,
+@item(47, "Precision tool block", GROUP, PETG,
       "Holds twelve precision screwdrivers, tweezers, a spudger and a knife by their shafts.", fits="3 x 1 cells, shafts to 9 mm, blades to 12 x 4 mm")
 def block_tools():
     body = bin_body(3, 1, 5, lip=False)
@@ -206,11 +205,11 @@ def block_tools():
     return Plate([Part("block", one(body))], view=(-28, 38))
 
 
-@item(48, "Deep bins, set of 2", GROUP, PLA_FAST,
+@item(48, "Deep bins, set of 2", GROUP, PETG_FAST,
       "Tall square bins for chargers, tape, glue and other things that never lie flat.", fits="2 x 2 cells, 56 mm tall")
 def bins_deep():
     b = simple_bin(2, 2, 8)
-    return Plate([Part("bin", b, 2)], [(b, "body"), (at(2 * CELL) * b, "body"), (at(CELL, 0, -4.65) * base_plate(4, 2), "alt")], view=(-30, 34))
+    return Plate([Part("bin", b, 2)], [(b, "body"), (at(2 * CELL) * b, "body"), (at(CELL, 0, -4.65) * base_plate(4, 2), "#2B2D31")], view=(-30, 34))
 
 
 if __name__ == "__main__":

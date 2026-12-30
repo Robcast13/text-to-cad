@@ -22,9 +22,11 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lib.catalog import HEX, WHITE  # noqa: E402
+from lib.form import lock  # noqa: E402
 
 FLATPAK = Path("/var/lib/flatpak/app/com.bambulab.BambuStudio/current/active/files")
-MODULES = ["printer", "desk", "drawers", "kitchen", "bath", "home", "garage", "travel", "samples"]
+MODULES = ["printer", "desk", "drawers", "kitchen", "bath", "home", "garage", "travel", "samples", "care", "vials", "store", "play", "decor", "tech", "cook", "wash", "living", "carry"]
 ALL = 6  # nozzle variants a per-nozzle setting lists: three of the main nozzle, three of the auxiliary
 
 MACHINE = "Bambu Lab X2D 0.4 nozzle"
@@ -35,10 +37,6 @@ PLA_PRESET, PETG_PRESET = "Generic PLA @BBL X2D 0.4 nozzle", "Generic PETG @BBL 
 LEFT, RIGHT, FRONT, BACK = 23.0, 253.0, 4.0, 252.0
 TOWER = 47.0  # depth kept free along the back for the prime tower
 
-STEADY = {  # a calmer first layer than Bambu's 50 and 105 mm/s
-    "initial_layer_speed": ["35"] * ALL,
-    "initial_layer_infill_speed": ["70"] * ALL,
-}
 SLOW_PETG = {
     "initial_layer_speed": ["20"] * ALL,
     "initial_layer_infill_speed": ["40"] * ALL,
@@ -60,21 +58,14 @@ PETG_FILAMENT = {
     "fan_max_speed": ["50"],
     "filament_max_volumetric_speed": ["8"] * ALL,
 }
-BLUE, WHITE, CLEAR = "#0A2CA5", "#FFFFFF", "#D9DDE0"
-PLA_MAIN, PLA_AUX, PETG_MAIN = (PLA_PRESET, {}, BLUE), (PLA_PRESET, {}, WHITE), (PETG_PRESET, PETG_FILAMENT, CLEAR)
+# White PLA beside PETG: the larger side-fan setting of the two wins, and PETG warps and splits in that draught.
+PLA_FILAMENT = {"additional_cooling_fan_speed": ["0"]}
 
-# recipe: Bambu's process preset, what changes in it, the filaments (the first in the main nozzle)
+# recipe: Bambu's process preset and what changes in it
 RECIPES = {
-    "pla": (STANDARD, {**STEADY, **GYROID, "wall_loops": "3", "sparse_infill_density": "15%"}, [PLA_MAIN]),
-    "pla_strong": (STANDARD, {**STEADY, **GYROID, "wall_loops": "5", "sparse_infill_density": "25%"}, [PLA_MAIN]),
-    "pla_fast": (DRAFT, {**STEADY, **GYROID, "wall_loops": "2", "sparse_infill_density": "10%"}, [PLA_MAIN]),
-    "petg": (STANDARD, {**SLOW_PETG, **GYROID, "wall_loops": "3", "sparse_infill_density": "15%"}, [PETG_MAIN]),
-    "petg_strong": (STANDARD, {**SLOW_PETG, **GYROID, "wall_loops": "5", "sparse_infill_density": "25%"}, [PETG_MAIN]),
-    "two_colour": (
-        STANDARD,
-        {**STEADY, **GYROID, "wall_loops": "3", "sparse_infill_density": "15%", "enable_prime_tower": "1"},
-        [PLA_MAIN, PLA_AUX],
-    ),
+    "petg": (STANDARD, {**SLOW_PETG, **GYROID, "wall_loops": "3", "sparse_infill_density": "15%"}),
+    "petg_strong": (STANDARD, {**SLOW_PETG, **GYROID, "wall_loops": "5", "sparse_infill_density": "25%"}),
+    "petg_fast": (DRAFT, {**SLOW_PETG, **GYROID, "wall_loops": "2", "sparse_infill_density": "10%"}),
     "aux_support": (
         STANDARD,
         {
@@ -82,7 +73,6 @@ RECIPES = {
             **GYROID,
             "wall_loops": "4",
             "sparse_infill_density": "20%",
-            "enable_prime_tower": "1",
             "enable_support": "1",
             "support_type": "normal(auto)",
             "support_style": "snug",
@@ -95,8 +85,6 @@ RECIPES = {
             "support_interface_pattern": "rectilinear_interlaced",
             "support_top_z_distance": "0",
         },
-        # Both filaments' side fan off: the larger setting wins, and PETG warps and splits in that draught.
-        [PETG_MAIN, (PLA_PRESET, {"additional_cooling_fan_speed": ["0"]}, WHITE)],
     ),
 }
 
@@ -114,7 +102,12 @@ def preset(root, kind, name):
 
 
 def recipe(it):
-    base, process, filaments = RECIPES[it.recipe]
+    base, process = RECIPES[it.recipe]
+    spools = it.spools()
+    if any(two_nozzles(it, p) for p in it.plate().parts):
+        process = {**process, "enable_prime_tower": "1"}
+    if it.recipe == "aux_support":
+        process = {**process, "support_interface_filament": str(spools.index(WHITE) + 1)}
     process = {**process, "curr_bed_type": "Textured PEI Plate"}
     changes = dict(it.changes)
     brim = changes.pop("brim", None)
@@ -127,16 +120,17 @@ def recipe(it):
     if "infill" in changes:
         process["sparse_infill_density"] = f"{changes.pop('infill')}%"
     process.update(changes)
-    if it.spools:
-        filaments = [(PLA_PRESET, {}, colour) if kind == "PLA" else (PETG_PRESET, PETG_FILAMENT, colour) for kind, _, colour in it.spools]
-    return base, process, filaments
+    return base, process, [(PLA_PRESET, PLA_FILAMENT, HEX[c]) if c == WHITE else (PETG_PRESET, PETG_FILAMENT, HEX[c]) for c in spools]
 
 
-def nozzles(it, filaments):
+def two_nozzles(it, part):
+    """Does the auxiliary nozzle print on this part's plate as well?"""
+    return it.recipe == "aux_support" or any(p.ink is not None and p.colour != WHITE for p in it.plate().parts if p.plate == part.plate)
+
+
+def nozzles(it):
     """Which nozzle each spool feeds: 1 main (left), 2 auxiliary (right)."""
-    if it.spools:
-        return ["1" if side == "main" else "2" for _, side, _ in it.spools]
-    return [str(k + 1) for k in range(len(filaments))]
+    return ["2" if c == WHITE else "1" for c in it.spools()]
 
 
 def pack(sizes, width, depth, gap):
@@ -208,16 +202,18 @@ def write_stl(shape, path, centre, turned, tolerance=0.02):
     bd.export_stl(shape, str(path), tolerance=tolerance, angular_tolerance=0.15)
 
 
-SPOOLS = {
-    1: {"pla": "PLA in the main (left) nozzle.", "petg": "PETG in the main (left) nozzle. Dry it first."},
-    2: {"two_colour": "PLA in the main (left) nozzle, a second colour of PLA in the auxiliary (right) one.",
-        "aux_support": "PETG in the main (left) nozzle, PLA in the auxiliary (right) one for the support's top layers."},
-}
-
-
 def notes(it):
     """The words Bambu Studio's Project page shows."""
-    spool = SPOOLS[2].get(it.recipe) or SPOOLS[1][it.recipe.split("_")[0]]
+    said = []
+    for k in sorted({p.plate for p in it.plate().parts}):
+        part = next(p for p in it.plate().parts if p.plate == k)
+        words = "white PLA from the auxiliary (right) nozzle" if part.colour == WHITE else f"{part.colour} PETG from the main (left) nozzle"
+        if it.recipe == "aux_support":
+            words += ", white PLA from the auxiliary one where the support touches"
+        elif two_nozzles(it, part):
+            words += ", white PLA letters from the auxiliary one"
+        said.append(f"Plate {k}: {words}.")
+    spool = " ".join(said) + " Dry the PETG first."
     lines = [it.why, it.how, it.needs and f"You need: {it.needs}.", it.fits and f"Size: {it.fits}.", spool,
              "Bambu Lab X2D, 0.4 mm nozzles, textured PEI plate. Every setting is in this file: match the filaments, slice, print."]
     return "".join(f"<p>{html.escape(line, quote=False)}</p>" for line in lines if line)
@@ -232,7 +228,7 @@ def finish(source, target, it, process, filaments, picture):
     """Names each object, sets its spool on the object, where the app reads it, and lists which settings
     differ from Bambu's own: on opening a project the app puts back every setting not on that list.
     Adds the model's title, its notes and, once `pictures.py` has drawn it, its picture."""
-    maps = nozzles(it, filaments)
+    maps = nozzles(it)
     with zipfile.ZipFile(source) as old, zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as new:
         for info in old.infolist():
             name = info.filename
@@ -302,21 +298,22 @@ def make(number, args):
     for folder in ("3mf", "stl", "report"):
         (out / folder).mkdir(exist_ok=True)
     base, process, filaments = recipe(it)
-    two = len(filaments) >= 2
     plate = it.plate()
+    spools_ = it.spools()
     numbers = sorted({p.plate for p in plate.parts})
     plates, placed = [], []
     index = 0
     for k in numbers:
         objects = []
         here = [p for p in plate.parts if p.plate == k]
-        mixed = two if not it.spools else len({s for p in here for s in ([p.spool, 2] if p.ink is not None else [p.spool])}) > 1
+        mixed = two_nozzles(it, here[0])
         spots = layout(here, mixed, process.get("brim_type") == "outer_only")
         for p, x, y, turned in spots:
             index += 1
             centre = p.shape.bounding_box().center()
             stem = out / "stl" / f"{it.name}__{p.name}{f'_t{turned}' if turned else ''}"
-            pieces = [(f"{stem}.stl", p.shape, p.spool)] + ([(f"{stem}_ink.stl", p.ink, 2)] if p.ink is not None else [])
+            body, ink = lock(p.shape, p.ink) if p.ink is not None and p.colour != WHITE else (p.shape, None)
+            pieces = [(f"{stem}.stl", body, spools_.index(p.colour) + 1)] + ([(f"{stem}_ink.stl", ink, spools_.index(WHITE) + 1)] if ink else [])
             for path, shape, spool in pieces:
                 if path not in {q[0] for q in placed}:
                     write_stl(shape, path, centre, turned)
@@ -328,7 +325,7 @@ def make(number, args):
     root = Path(args.profiles)
     machine = preset(root, "machine", MACHINE)
     whole = {**preset(root, "process", base), **process, "inherits": base, "name": f"{base.split(' @')[0]} - {it.slug}", "from": "User"}
-    if two:
+    if process["enable_prime_tower"] == "1":
         whole["wipe_tower_x"], whole["wipe_tower_y"] = ["120"] * len(numbers), [str(BACK - TOWER + 6)] * len(numbers)
     (work / "machine.json").write_text(json.dumps(machine, indent=1))
     (work / "process.json").write_text(json.dumps(whole, indent=1))
@@ -348,8 +345,8 @@ def make(number, args):
         "--load-filaments", ";".join(spools),
         "--filament-colour", ";".join(f[2] for f in filaments),
         "--load-assemble-list", f"{work}/plates.json",
-        *(["--filament-map-mode", "Manual", "--filament-map", ",".join(nozzles(it, filaments))]),
-        *(["--allow-mix-temp"] if it.recipe == "aux_support" else []),
+        *(["--filament-map-mode", "Manual", "--filament-map", ",".join(nozzles(it))]),
+        *(["--allow-mix-temp"] if process["enable_prime_tower"] == "1" else []),
         "--slice", "0",
         "--outputdir", str(work),
         "--export-3mf", "sliced.3mf",

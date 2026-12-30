@@ -23,7 +23,7 @@ then compares the result with Google's hand-made MuJoCo Menagerie model and the 
 Nothing it fetches or writes is committed: `python src/fetch.py` downloads the sources into
 ignored folders.
 
-[`x2d_everyday`](x2d_everyday/README.md) is one hundred small household prints for a Bambu Lab X2D. `src/make.py`
+[`x2d_everyday`](x2d_everyday/README.md) is two hundred household prints for a Bambu Lab X2D. `src/make.py`
 lays each on the plate and writes a Bambu Studio project with its settings inside, sliced once by Bambu Studio to
 prove it; its checks look for what would print in mid-air and for parts that collide. Nothing it writes is committed.
 

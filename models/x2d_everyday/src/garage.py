@@ -4,7 +4,7 @@ import math
 
 import build123d as bd
 
-from lib.catalog import PETG, PETG_STRONG, PLA, PLA_STRONG, TWO, Part, Plate, item, shown
+from lib.catalog import PETG, PETG_STRONG, Part, Plate, item, shown
 from lib.shapes import *  # noqa: F403
 
 GROUP = "Garage & tools"
@@ -74,7 +74,7 @@ def peg_bin():
     return Plate([Part("bin", body), Part("hanger", hanger, 2)], scene, view=(-35, 26))
 
 
-@item(86, "Screwdriver and plier rack", GROUP, PLA_STRONG,
+@item(86, "Screwdriver and plier rack", GROUP, PETG_STRONG,
       "Eight screwdrivers and two pairs of pliers on the wall over the bench. Prints upside down with no support.",
       needs="2 wood screws, #8 or 4 mm, into a stud or wall plugs", fits="224 mm wide; shafts to 10 mm", infill=20)
 def tool_rack():
@@ -104,7 +104,7 @@ def sunk(words, size, x, y, z, depth=0.8, wide=None):
     return capitals(words, size, depth + 1, x, y, z - depth, wide=wide)
 
 
-@item(87, "Drill bit index, 1 to 10 mm", GROUP, PLA,
+@item(87, "Drill bit index, 1 to 10 mm", GROUP, PETG,
       "Nineteen bits in half-millimetre steps, each with its size next to it. An empty hole tells you what is missing.",
       fits="1.0 to 10.0 mm in 0.5 mm steps")
 def bit_index():
@@ -127,7 +127,7 @@ def bit_index():
     return Plate([Part("index", body)], [(body, "body")] + bits, view=(-24, 32))
 
 
-@item(88, "Straight-hole drill guide", GROUP, PLA_STRONG,
+@item(88, "Straight-hole drill guide", GROUP, PETG_STRONG,
       "Hold it on the work and the bit goes in square. The groove underneath sits on a pipe, a dowel or an edge.",
       "Line the notches up with your mark, clamp or press the block down, and let the bit cool: plastic guides melt if it spins hot.",
       fits="Bits 2, 3, 4, 5, 6, 8 and 10 mm; dowels to 30 mm", infill=40)
@@ -150,9 +150,9 @@ def drill_guide():
     return Plate([Part("guide", body)], [(body, "body"), (wood, "ghost"), (bit, "metal")], view=(-28, 30))
 
 
-@item(89, "Screw and bolt gauge", GROUP, TWO,
+@item(89, "Screw and bolt gauge", GROUP, PETG,
       "Which screw is this? Try the holes for the size and lay it on the ruler for the length.",
-      needs="Two colours of PLA", fits="M2 to M12, #4 to 1/2 inch, 80 mm ruler")
+      fits="M2 to M12, #4 to 1/2 inch, 80 mm ruler")
 def bolt_gauge():
     w, d, t = 164, 74, 3.0
     metric = [("M2", 2), ("2.5", 2.5), ("M3", 3), ("M4", 4), ("M5", 5), ("M6", 6), ("M8", 8), ("M10", 10), ("M12", 12)]
@@ -170,7 +170,7 @@ def bolt_gauge():
     return Plate([Part("gauge", body, 1, ink)], [(flip(body, t), "body"), (flip(ink, t), "ink")], view=(-12, 58))
 
 
-@item(90, "Sanding block with wedges", GROUP, PLA_STRONG,
+@item(90, "Sanding block with wedges", GROUP, PETG_STRONG,
       "Takes a quarter sheet of sandpaper and holds it tight with two wedges. A proper grip, a flat face.",
       "Wrap the paper round, push its ends into the slots and press the wedges in after them.",
       needs="A quarter sheet of sandpaper, 114 x 140 mm", fits="Face 114 x 66 mm", infill=20)
@@ -206,10 +206,10 @@ def nail_holders():
         face = face - slit - mouth - bd.Pos(*tip) * bd.Circle(size / 2)
     body = one(finish(bd.extrude(face, 5.0), 0.5, 0.8))
     nail = rod(2.4, 58, 60, 0, -14) + rod(6, 1.2, 60, 0, 44)
-    return Plate([Part("holder", body, 2)], [(body, "body"), (nail, "metal"), (at(-8, 58) * body, "alt")], view=(-35, 32))
+    return Plate([Part("holder", body, 2)], [(body, "body"), (nail, "metal"), (at(-8, 58) * body, "body")], view=(-35, 32))
 
 
-@item(92, "Clamping squares, set of 4", GROUP, PLA_STRONG,
+@item(92, "Clamping squares, set of 4", GROUP, PETG_STRONG,
       "Hold two boards at exactly 90 degrees while the glue dries: boxes, frames, drawers.",
       "Clamp one leg to each board through the holes. The cut corner keeps glue off the square.", fits="100 mm legs", infill=15)
 def corner_squares():

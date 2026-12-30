@@ -4,7 +4,7 @@ import math
 
 import build123d as bd
 
-from lib.catalog import AUX, PETG, PETG_STRONG, PLA, PLA_FAST, PLA_STRONG, TWO, Part, Plate, item, shown
+from lib.catalog import AUX, BLUE, PETG, PETG_FAST, PETG_STRONG, Part, Plate, item, shown
 from lib.shapes import *  # noqa: F403
 
 GROUP = "Home & plants"
@@ -19,7 +19,7 @@ def upright(shape):
     return bd.Rot(90, 0, 0) * shape
 
 
-@item(70, "Key and leash rail", GROUP, PLA_STRONG,
+@item(70, "Key and leash rail", GROUP, PETG_STRONG,
       "A wall rail with five hooks that slide in wherever you want them. Add more hooks any time.",
       "Screw the rail to the wall, open side up, and drop the hooks in from the end.",
       needs="2 wood screws, #8 or 4 mm, with wall plugs or into a stud", fits="Rail 220 mm; each hook holds about 2 kg")
@@ -54,7 +54,6 @@ def wall_hooks():
     points = [(0, -62), (0, 48), (7, 48), (7, 2), (34, -8), (52, -4), (62, 18), (71, 15), (66, -14), (48, -30), (24, -36), (7, -62)]
     body = profile(points, 24, corners={1: 2, 2: 3, 3: 12, 4: 16, 5: 12, 6: 4, 7: 4, 8: 12, 9: 14, 10: 20, 11: 3, 0: 2}, edge=1.2)
     for y in (32, -46):
-        reach = 7 if y > 0 else 11
         cutter = rod(4.6, 60, 0, 0, -5) + cone(4.6, 9.4, 2.4, 0, 0, 7 - 2.4) + rod(9.6, 80, 0, 0, 7 - 0.001)
         body = body - bd.Pos(0, y, 12) * bd.Rot(0, 90, 0) * cutter
     body = one(body)
@@ -63,7 +62,7 @@ def wall_hooks():
     return Plate([Part("hook", body, 2)], [(pose * body, "body"), (at(60) * pose * body, "body"), (wall, "ghost")], view=(-48, 20))
 
 
-@item(72, "Remote and glasses holder", GROUP, PLA,
+@item(72, "Remote and glasses holder", GROUP, PETG,
       "Three remotes, a phone and a pair of glasses in one low block, leaning back so you can read the buttons.",
       fits="Remotes to 52 x 26 mm; one cell 68 x 40 mm for glasses")
 def remote_holder():
@@ -95,10 +94,10 @@ def wedges():
     face = face - bd.Pos(108, 13) * bd.Circle(4.6)
     body = one(finish(bd.extrude(face, 34), FOOT, FOOT))
     pose = bd.Pos(0, 17, 0) * bd.Rot(90, 0, 0)
-    return Plate([Part("wedge", body, 2)], [(pose * body, "body"), (at(26, 62) * pose * body, "alt")], view=(-125, 24))
+    return Plate([Part("wedge", body, 2)], [(pose * body, "body"), (at(26, 62) * pose * body, "body")], view=(-125, 24))
 
 
-@item(74, "Small bottle and vial tray", GROUP, PLA,
+@item(74, "Small bottle and vial tray", GROUP, PETG,
       "Keeps droppers, sample bottles, nail polish and small vials upright in a fridge or a cabinet, sorted by size.",
       fits="Holes 17.5, 24.5 and 32 mm: twelve small, eight medium, six large")
 def bottle_tray():
@@ -136,9 +135,9 @@ def planter():
     return Plate([Part("outer", outer), Part("inner", inner)], scene, view=(-30, 20))
 
 
-@item(76, "Herb markers, set of 8", GROUP, TWO,
+@item(76, "Herb markers, set of 8", GROUP, PETG,
       "Stakes that name what you planted. The letters are laid into both faces in the second colour, so rain does not wash them off.",
-      needs="Two colours of PLA", fits="Basil, mint, tomato, pepper, rosemary, cilantro, parsley, thyme")
+      fits="Basil, mint, tomato, pepper, rosemary, cilantro, parsley, thyme")
 def markers():
     parts, scene = [], []
     for k, name in enumerate(["BASIL", "MINT", "TOMATO", "PEPPER", "ROSEMARY", "CILANTRO", "PARSLEY", "THYME"]):
@@ -173,8 +172,8 @@ def seed_tray():
     return Plate([Part("cells", body), Part("tray", tray, plate=2)], scene, view=(-30, 36))
 
 
-@item(78, "Key tags, set of 8", GROUP, TWO,
-      "Find the right key without trying them all. Read from both sides.", needs="Two colours of PLA, split rings",
+@item(78, "Key tags, set of 8", GROUP, PETG,
+      "Find the right key without trying them all. Read from both sides.", needs="split rings",
       fits="Front, back, garage, car, office, mail, shed, spare")
 def key_tags():
     parts, scene = [], []
@@ -186,10 +185,10 @@ def key_tags():
     return Plate(parts, scene, view=(-15, 56))
 
 
-@item(79, "Pet fed tracker", GROUP, TWO,
+@item(79, "Pet fed tracker", GROUP, PETG,
       "Morning and evening switches, so nobody feeds the dog twice. Slide right for fed; reset at night.",
       "Lay the sliders in from the back, then tape the plate to the fridge: the door keeps them in.",
-      needs="Two colours of PLA, double-sided tape", fits="136 x 68 mm")
+      needs="double-sided tape", fits="136 x 68 mm")
 def pet_tracker():
     # The plate prints face down. Each slider has a wide foot behind the slot and a button in front.
     w, d, t = 136, 68, 5.0
@@ -222,7 +221,7 @@ def knobs():
     return Plate([Part("knob", body, 4)], scene, view=(-38, 20))
 
 
-@item(81, "Small wall shelf", GROUP, PLA_STRONG,
+@item(81, "Small wall shelf", GROUP, PETG_STRONG,
       "A phone, keys, a plant or a night light by the bed or the door. Prints upside down, so the top is smooth and nothing needs support.",
       needs="2 wood screws, #8 or 4 mm, with wall plugs or into a stud", fits="200 x 95 mm; about 3 kg")
 def wall_shelf():
@@ -243,7 +242,7 @@ def wall_shelf():
     return Plate([Part("shelf", body)], [(pose * body, "body"), (wall, "ghost")], view=(-38, 7))
 
 
-@item(82, "Mini parts cabinet", GROUP, PLA_FAST,
+@item(82, "Mini parts cabinet", GROUP, PETG_FAST,
       "Four small drawers for screws, sewing, fishing or craft supplies. Print several and stack them.",
       "Slide the drawers in from the front.", fits="150 x 110 x 78 mm; drawers 68 x 100 x 30 mm inside")
 def cabinet():
@@ -262,14 +261,14 @@ def cabinet():
     scene = [(stand * body, "body")]
     for k, (x, y) in enumerate(grid(2, 2, cell_w + wall, cell_h + wall)):
         out = -46 if k == 3 else 0
-        scene.append((bd.Pos(x, deep / 2 - 2 - 0.4 - dd / 2 - 0.0 + out, h / 2 + y - cell_h / 2 + 0.4) * drawer, "alt"))
+        scene.append((bd.Pos(x, deep / 2 - 2 - 0.4 - dd / 2 + out, h / 2 + y - cell_h / 2 + 0.4) * drawer, "alt"))
     return Plate([Part("cabinet", body), Part("drawer", drawer, 4, plate=2)], scene, view=(-32, 26))
 
 
-@item(83, "Hanging bin labels, set of 8", GROUP, TWO,
+@item(83, "Hanging bin labels, set of 8", GROUP, PETG,
       "Signs for storage bins, baskets and wire shelves, each on a clip that drops over the rim.",
       "Hang the clip over the rim, then hang the sign in it.",
-      needs="Two colours of PLA", fits="Rims to 4.5 mm; cables, tools, batteries, office, first aid, misc, toys, chargers")
+      fits="Rims to 4.5 mm; cables, tools, batteries, office, first aid, misc, toys, chargers")
 def bin_labels():
     parts, scene = [], []
     # (out of the bin, up): a hook over the rim, and a smaller one the sign hangs in.
@@ -281,10 +280,10 @@ def bin_labels():
         blank = slab(w, d, t, 6, foot=0, top=0.4) - pocket(33, 8, 20, 2, 0, 12, -1)
         ink = capitals(name, 15, 0.6, 0, -5.5, 0, mirror=True, wide=84)
         body = one(blank - ink)
-        parts.append(Part(name.lower().replace(" ", "_"), body, 1, ink))
+        parts.append(Part(name.lower().replace(" ", "_"), body, 1, ink, colour=BLUE))
         if k < 4:
             here = bd.Pos((k % 2) * 112, 0, -(k // 2) * 58)
-            scene += [(here * bd.Pos(0, -8.4, -27.9) * read(body, t), "alt"), (here * bd.Pos(0, -8.4, -27.9) * read(ink, t), "body"), (here * bd.Pos(15, 0, 0) * pose * clip, "body")]
+            scene += [(here * bd.Pos(0, -8.4, -27.9) * read(body, t), "alt"), (here * bd.Pos(0, -8.4, -27.9) * read(ink, t), "ink"), (here * bd.Pos(15, 0, 0) * pose * clip, "body")]
             scene.append((here * bd.Pos(0, -4, -26) * bd.Box(108, 3, 52), "ghost"))
     parts.append(Part("clip", clip, 8))
     return Plate(parts, scene, view=(-24, 14))

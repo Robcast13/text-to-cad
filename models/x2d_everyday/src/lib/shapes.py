@@ -113,16 +113,6 @@ def profile(points, h, r=0.0, corners=None, edge=FOOT):
     return body
 
 
-def bar_path(points, width, h, r=0.0, edge=FOOT):
-    """A bent bar of one width along a line, round-ended, printed lying down."""
-    line = bd.Polyline(*points) if len(points) > 1 else None
-    if r:
-        line = bd.FilletPolyline(*points, radius=r)
-    face = bd.offset(line, amount=width / 2, kind=bd.Kind.ARC, side=bd.Side.BOTH)
-    face = bd.make_face(face.edges()) if not face.faces() else face
-    return finish(bd.extrude(face, h), edge, edge)
-
-
 def wood_screw(x, y, h, shank=4.6, head=9.2, z=0.0):
     """A cutter for a countersunk #8 or M4 screw through a plate of thickness h, head at the top."""
     drop = (head - shank) / 2

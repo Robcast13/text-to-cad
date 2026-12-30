@@ -4,13 +4,13 @@ import math
 
 import build123d as bd
 
-from lib.catalog import AUX, PETG, PETG_STRONG, PLA, PLA_FAST, PLA_STRONG, TWO, Part, Plate, item, shown
+from lib.catalog import PETG, PETG_FAST, PETG_STRONG, Part, Plate, item, shown
 from lib.shapes import *  # noqa: F403
 
 GROUP = "Printer & filament"
 
 
-@item(1, "Purge catch bin", GROUP, PLA_FAST,
+@item(1, "Purge catch bin", GROUP, PETG_FAST,
       "Stands behind the printer and catches the purged filament that falls out of the back.",
       "Push it under the rear chute with the tall side away from the printer. Lift it out by the slot to empty it.",
       fits="170 x 110 mm of shelf behind the printer")
@@ -24,7 +24,7 @@ def purge_bin():
     return Plate([Part("bin", body)], view=(-40, 32))
 
 
-@item(2, "Build plate rack", GROUP, PLA,
+@item(2, "Build plate rack", GROUP, PETG,
       "Keeps five spare build plates upright, so they stay flat, clean and easy to grab.",
       "Stand plates on their long edge, handle up.", fits="Any 256 mm class plate up to 3 mm thick")
 def plate_rack():
@@ -41,7 +41,7 @@ def plate_rack():
     return Plate([Part("rack", body)], [(body, "body")] + plates, view=(-55, 24))
 
 
-@item(3, "Print-side tool caddy", GROUP, PLA,
+@item(3, "Print-side tool caddy", GROUP, PETG,
       "One place for flush cutters, tweezers, a scraper, a glue stick, a brush and a deburring tool.",
       "Pockets are open at the top and 48 mm deep.", fits="Glue sticks up to 31 mm, cutters up to 66 mm across the handles")
 def tool_caddy():
@@ -60,7 +60,7 @@ def tool_caddy():
     return Plate([Part("caddy", one(body))], view=(-30, 42))
 
 
-@item(4, "Hex key stand", GROUP, PLA,
+@item(4, "Hex key stand", GROUP, PETG,
       "Holds the eight common hex keys upright, each hole marked with its size.",
       fits="1.5, 2, 2.5, 3, 4, 5, 6 and 8 mm keys")
 def hexkey_stand():
@@ -154,7 +154,7 @@ def filament_clips():
     return Plate([Part("clip", body, 12)], [(at(14 * i, 0, 0, 20 * i) * body, "body") for i in range(3)])
 
 
-@item(8, "Filament swatch cards", GROUP, PLA,
+@item(8, "Filament swatch cards", GROUP, PETG,
       "One card per filament: see its colour at five thicknesses, feel the finish and write the name on it.",
       "Print the plate once per spool. The window steps are 0.4, 0.8, 1.2, 1.6 and 2 mm.", fits="6 cards a plate, 6 mm ring hole")
 def swatch_cards():
@@ -167,9 +167,9 @@ def swatch_cards():
     return Plate([Part("card", one(body), 6)], [(at(0, 44 * i) * one(body), "body") for i in range(2)], view=(-20, 50))
 
 
-@item(9, "Spool material tags", GROUP, TWO,
+@item(9, "Spool material tags", GROUP, PETG,
       "Two-colour tags that say what is on each spool, readable from both sides.",
-      "Hang one on the spool's rim hole with a zip tie, or stick it on the dry box.", needs="Two colours of PLA", fits="PLA x3, PETG x3, TPU, ABS, ASA and DRY ME")
+      "Hang one on the spool's rim hole with a zip tie, or stick it on the dry box.", fits="PLA x3, PETG x3, TPU, ABS, ASA and DRY ME")
 def spool_tags():
     parts, scene = [], []
     names = [("PLA", 3), ("PETG", 3), ("TPU", 1), ("ABS", 1), ("ASA", 1), ("DRY ME", 1)]
@@ -181,7 +181,7 @@ def spool_tags():
     return Plate(parts, scene, view=(-15, 58))
 
 
-@item(10, "Fit gauge", GROUP, PLA,
+@item(10, "Fit gauge", GROUP, PETG,
       "Shows which gap your printer needs for parts that slide, press or click together.",
       "Push the pin into each hole. The first it slides through is your sliding fit; the last that grips is your press fit.",
       fits="0.10 to 0.45 mm gaps on a 10 mm pin")
@@ -245,7 +245,7 @@ def tube_clips():
     return Plate([Part("single", single, 4), Part("double", double, 4)], scene)
 
 
-@item(13, "Benchtop spool stand", GROUP, PLA_STRONG,
+@item(13, "Benchtop spool stand", GROUP, PETG_STRONG,
       "Feeds a spool from the desk when it does not fit the AMS, for drying, respooling or the rear feed.",
       "Push the two crossbars into the frames, lay the axle in the top notches, flat side down.",
       fits="Spools up to 210 mm across and 85 mm wide with a 25 mm hub or bigger")
@@ -278,7 +278,7 @@ def spool_stand():
     ], pose, view=(-50, 18))
 
 
-@item(14, "Linking spool cradles", GROUP, PLA_FAST,
+@item(14, "Linking spool cradles", GROUP, PETG_FAST,
       "Stands spools on their rim on a shelf without rolling. Links side by side for as many as you own.",
       "Slide the tab of one into the groove of the next. Print the plate again for more.",
       fits="1 kg spools 195 to 205 mm across, up to 72 mm wide")
@@ -305,7 +305,7 @@ def spool_cradle():
     return Plate([Part("cradle", body, 2)], [(body, "body"), (at(w) * body, "body"), (bd.Pos(-33, 0, seat + 100) * spool, "ghost")], view=(-55, 25))
 
 
-@item(15, "Sorting tray with spout", GROUP, PLA,
+@item(15, "Sorting tray with spout", GROUP, PETG,
       "Holds the screws and bits of one job, then pours them back into the bag or box.",
       fits="165 x 105 mm")
 def sort_tray():
@@ -340,7 +340,7 @@ def sliding_box(w, d, h, nx, ny, wall=2.4, rib=1.6, lid_t=2.6):
     return one(body), lid, run
 
 
-@item(16, "Spare parts case", GROUP, PLA,
+@item(16, "Spare parts case", GROUP, PETG,
       "Eight compartments under one sliding lid, for spare nozzles, screws, tubes and hotend bits.",
       "The lid slides in from the open end. A small dimple keeps it shut.", fits="136 x 86 x 28 mm")
 def spares_case():
@@ -353,7 +353,7 @@ def spares_case():
     return Plate([Part("case", body), Part("lid", lid)], scene, view=(-40, 40))
 
 
-@item(17, "Print lifter wedges", GROUP, PLA_STRONG,
+@item(17, "Print lifter wedges", GROUP, PETG_STRONG,
       "Two thin wedges that slide under a finished print and lift it without scratching the plate.",
       "Let the plate cool and flex it first. Print another when the edge wears.", fits="35 and 60 mm wide", brim=False)
 def lifter():
@@ -370,7 +370,7 @@ def lifter():
     return Plate([Part("narrow", a), Part("wide", b)], [(a, "body"), (at(0, 58) * b, "alt")])
 
 
-@item(18, "Stick-on tool holster", GROUP, PLA,
+@item(18, "Stick-on tool holster", GROUP, PETG,
       "Hangs the scraper, cutters and tweezers on the printer's flat side, where your hand already is.",
       "Stick it to a clean, flat side panel below the glass with foam tape. Do not cover a vent.",
       needs="Double-sided foam tape", fits="Tools up to 44 x 16 mm at the neck")

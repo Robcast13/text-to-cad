@@ -7,7 +7,7 @@ import math
 
 import build123d as bd
 
-from lib.catalog import PETG, PETG_STRONG, PLA, PLA_STRONG, TWO, Part, Plate, item, shown
+from lib.catalog import PETG, PETG_STRONG, Part, Plate, item, shown
 from lib.shapes import *  # noqa: F403
 
 GROUP = "Car, travel & pets"
@@ -84,10 +84,10 @@ def tag_fobs():
     return Plate([Part("fob", body, 2), Part("lid", lid, 2)], scene, view=(-28, 32))
 
 
-@item(98, "Luggage tags, set of 4", GROUP, TWO,
+@item(98, "Luggage tags, set of 4", GROUP, PETG,
       "Big numbers you can spot across a baggage hall. The back has a recess for a name label.",
       "Write your number on a label, stick it in the recess on the back, and fold tape over it.",
-      needs="Two colours of PLA, straps or zip ties, a 60 x 32 mm label", fits="98 x 48 mm, strap to 24 mm wide")
+      needs="straps or zip ties, a 60 x 32 mm label", fits="98 x 48 mm, strap to 24 mm wide")
 def luggage_tags():
     w, d, t = 98, 48, 3.6
     parts, scene = [], []
@@ -115,7 +115,7 @@ def clips():
     r = 13.5
     line = bd.Wire([bd.CenterArc((0, r), r, -90, 285), bd.CenterArc((0, -r), r, 90, 285)])
     ess = one(finish(bd.extrude(bd.make_face(bd.offset(line, amount=2.75, kind=bd.Kind.ARC, side=bd.Side.BOTH).edges()), 7), 0.5, 0.5))
-    scene = [(body, "body"), (at(52, 6) * body, "alt"), (at(104, 0) * ess, "body"), (at(142, 4) * ess, "alt")]
+    scene = [(body, "body"), (at(52, 6) * body, "body"), (at(104, 0) * ess, "body"), (at(142, 4) * ess, "body")]
     return Plate([Part("carabiner", body, 3), Part("s_hook", ess, 4)], scene, view=(-15, 56))
 
 

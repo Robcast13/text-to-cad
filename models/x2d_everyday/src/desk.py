@@ -4,7 +4,7 @@ import math
 
 import build123d as bd
 
-from lib.catalog import AUX, PETG, PETG_STRONG, PLA, PLA_FAST, PLA_STRONG, TWO, Part, Plate, item, shown
+from lib.catalog import BLUE, PETG, PETG_STRONG, Part, Plate, item, shown
 from lib.shapes import *  # noqa: F403
 
 GROUP = "Desk & tech"
@@ -51,7 +51,7 @@ def device(size, frame, gap):
     return frame * bd.fillet(body.edges().filter_by(bd.Axis.Y), 9)
 
 
-@item(19, "Phone dock with cable tunnel", GROUP, PLA,
+@item(19, "Phone dock with cable tunnel", GROUP, PETG,
       "Holds a big cased phone upright at the desk while it charges. The cable comes up from below and leaves at the back.",
       "Feed the USB-C plug up through the slot from the back, then set the phone down on it.",
       fits="Cased phones up to 14.5 mm thick, sized for a cased iPhone 18 Pro Max")
@@ -60,7 +60,7 @@ def phone_dock():
     return Plate([Part("dock", body)], [(body, "body"), (device(IPHONE, frame, 0.9), "ghost")], view=(-32, 18))
 
 
-@item(20, "Tablet dock", GROUP, PLA,
+@item(20, "Tablet dock", GROUP, PETG,
       "A heavy, low stand for a cased iPad mini or any tablet in landscape. It does not rock when you tap the screen.",
       fits="Tablets up to 17 mm thick in their case, sized for a cased iPad mini 6")
 def tablet_dock():
@@ -68,7 +68,7 @@ def tablet_dock():
     return Plate([Part("dock", body)], [(body, "body"), (device(IPAD, frame, 1.5), "ghost")], view=(-32, 18))
 
 
-@item(21, "Flat-pack tablet and cookbook stand", GROUP, PLA_STRONG,
+@item(21, "Flat-pack tablet and cookbook stand", GROUP, PETG_STRONG,
       "Four flat pieces that slot into a wide stand and come apart for a bag or a drawer.",
       "Press both crossbars into the notches of the two sides.", fits="Tablets, books and recipe binders up to 24 mm thick")
 def flat_stand():
@@ -107,7 +107,7 @@ def flat_stand():
     return Plate([Part("side", side, 2), Part("crossbar", bar, 2)], scene, view=(-38, 18))
 
 
-@item(22, "Vertical laptop dock", GROUP, PLA,
+@item(22, "Vertical laptop dock", GROUP, PETG,
       "Stands one or two closed laptops on edge and frees half the desk.",
       "Slim laptop in the 13 mm slot, thicker one in the 19.5 mm slot.",
       fits="Laptops up to 12.5 mm and up to 19 mm thick")
@@ -145,7 +145,7 @@ def clamp_arm(face, width, axis, seat):
     return one(body - pocket_ - hole)
 
 
-@item(23, "Clamp-on headphone hook", GROUP, PLA_STRONG,
+@item(23, "Clamp-on headphone hook", GROUP, PETG_STRONG,
       "Clamps to the desk edge with a printed screw and holds a headset out of the way. No holes, no tape.",
       "Drop the nut into its pocket, run the screw up through it and tighten by hand.",
       fits="Desk tops 12 to 38 mm thick, headbands up to 45 mm wide")
@@ -157,14 +157,13 @@ def clamp_hook():
     )
     arm = clamp_arm(face, width, 26, seat)
     nut, screw = clamp_nut(), clamp_screw(54)
-    turn = bd.Pos(width / 2, 0, 0) * bd.Rot(0, 0, -90) * bd.Rot(90, 0, 0)
     stand = bd.Rot(0, 0, 90) * bd.Rot(90, 0, 0) * bd.Pos(0, 0, -width / 2)
     scene = [(stand * arm, "body"), (bd.Pos(0, 26, seat - NUT_H) * nut, "alt"), (bd.Pos(0, 26, -25.5 - 54 - 11) * screw, "alt")]
     scene.append((bd.Pos(0, 112, -12.5) * bd.Box(190, 224, 25), "ghost"))
     return Plate([Part("clamp", arm), Part("nut", nut), Part("screw", screw)], scene, view=(-58, 12))
 
 
-@item(24, "Under-desk headphone hook", GROUP, PLA_STRONG,
+@item(24, "Under-desk headphone hook", GROUP, PETG_STRONG,
       "Screws or tapes under the desk and keeps a headset hidden but reachable.",
       "Two wood screws, or foam tape for a light headset.", needs="2 wood screws, #8 or 4 mm, 16 mm long", fits="Headbands up to 50 mm wide")
 def under_desk_hook():
@@ -205,7 +204,7 @@ def clip_strip(*args, **kwargs):
     return make(*args, **kwargs)
 
 
-@item(26, "Five-cord desk bar", GROUP, PLA,
+@item(26, "Five-cord desk bar", GROUP, PETG,
       "Parks five charging cords at the back of the desk, plugs up, ready to grab.",
       "Press each cord into its slot; the plug stops it from falling.", needs="Foam tape or its own weight", fits="Cords 3 to 5 mm")
 def cord_bar():
@@ -219,7 +218,7 @@ def cord_bar():
     return Plate([Part("bar", one(body))], view=(-28, 32))
 
 
-@item(27, "Under-desk cable tray", GROUP, PLA_STRONG,
+@item(27, "Under-desk cable tray", GROUP, PETG_STRONG,
       "A basket for the power strip and the cord nest. Screws under the desk; print two for a long run.",
       "Hold it up, mark the four holes, drive four screws.", needs="4 wood screws, #8 or 4 mm, 16 mm long", fits="Power strips up to 72 mm wide",
       walls=4, infill=15)
@@ -244,9 +243,9 @@ def cable_tray():
     return Plate([Part("tray", one(body))], view=(-35, 38))
 
 
-@item(28, "Cord name tags", GROUP, TWO,
+@item(28, "Cord name tags", GROUP, PETG,
       "Ten two-colour tags, so you never pull the wrong plug again. They read from both sides.",
-      "Loop a zip tie or Velcro strap through the two slots and round the cord.", needs="Two colours of PLA, zip ties or Velcro strips",
+      "Loop a zip tie or Velcro strap through the two slots and round the cord.", needs="zip ties or Velcro strips",
       fits="PC, MONITOR, ROUTER, MODEM, TV, CONSOLE, LAMP, PRINTER, CHARGER, SPEAKER")
 def cord_tags():
     words = ["PC", "MONITOR", "ROUTER", "MODEM", "TV", "CONSOLE", "LAMP", "PRINTER", "CHARGER", "SPEAKER"]
@@ -259,7 +258,7 @@ def cord_tags():
     return Plate(parts, scene, view=(-15, 58))
 
 
-@item(29, "Cord winders, set of 4", GROUP, PLA,
+@item(29, "Cord winders, set of 4", GROUP, PETG,
       "Two small ones for earbuds and phone cords, two big ones for laptop cords.",
       "Tuck one plug in a slit, wind round the waist, tuck the other end.", fits="Cords up to 3.5 and 5 mm")
 def cord_winders():
@@ -277,7 +276,7 @@ def cord_winders():
     return Plate([Part("small", small, 2), Part("big", big, 2)], [(small, "alt"), (at(0, 62) * big, "body")])
 
 
-@item(30, "Honeycomb pen cup", GROUP, PLA,
+@item(30, "Honeycomb pen cup", GROUP, PETG,
       "Three joined cups at three heights: long pens at the back, scissors in the middle, short things in front.",
       fits="Pens, brushes, scissors", brim=False)
 def pen_cup():
@@ -294,9 +293,9 @@ def pen_cup():
     return Plate([Part("cup", one(body))], view=(-18, 30))
 
 
-@item(31, "Forever calendar", GROUP, TWO,
+@item(31, "Forever calendar", GROUP, PETG,
       "A desk calendar you never buy again: flip and swap 17 two-sided tiles for the day, date and month.",
-      "Lean today's four tiles in front. The rest stand in the trough behind them.", needs="Two colours of PLA", fits="Two plates: tiles, then the stand")
+      "Lean today's four tiles in front. The rest stand in the trough behind them.", fits="Two plates: tiles, then the stand")
 def calendar():
     t, h, wide, slim = 2.4, 40, 50, 29
     months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -307,7 +306,7 @@ def calendar():
     for k, (a, b, w) in enumerate(pairs):
         body, ink = two_faces(slab(w, h, t, 3, foot=0), t, a, b, 21 if w == wide else 33, w - 7)
         name = f"tile_{a}_{b}".lower() + ("_tens" if k in (10, 11) else "")
-        parts.append(Part(name, body, 1, ink))
+        parts.append(Part(name, body, 1, ink, colour=BLUE))
         faces[b if k not in (10, 11) else "t" + b] = (body, ink)
     long, deep = 190, 66
     base = slab(long, deep, 24, 6, round_top=2)
@@ -323,16 +322,16 @@ def calendar():
     for key, w in (("THU", wide), ("t1", slim), ("9", slim), ("DEC", wide)):
         body, ink = faces[key]
         pose = bd.Pos(x + w / 2, -20, 8) * lean * bd.Pos(0, 0.5 + t, h / 2) * bd.Rot(90, 0, 0)
-        scene += [(pose * body, "alt"), (pose * ink, "body")]
+        scene += [(pose * body, "alt"), (pose * ink, "ink")]
         x += w + 4.5
     for k, key in enumerate(("FEB", "JUN", "TUE")):
-        body, ink = faces[key]
         for j in range(3):
-            scene.append((bd.Pos(-60 + 60 * k, 10 + 3 * j, 6 + h / 2) * bd.Rot(90, 0, 0) * (body + ink), "alt"))
+            pose = bd.Pos(-60 + 60 * k, 10 + 3 * j, 6 + h / 2) * bd.Rot(90, 0, 0)
+            scene += [(pose * f, role) for f, role in zip(faces[key], ("alt", "ink"))]
     return Plate(parts, scene, view=(-18, 24))
 
 
-@item(32, "USB and memory card stand", GROUP, PLA,
+@item(32, "USB and memory card stand", GROUP, PETG,
       "Six USB sticks, eight SD cards and eight microSD cards, standing where you can see them.",
       fits="USB-A plugs, SD and microSD cards")
 def card_stand():
@@ -350,7 +349,7 @@ def card_stand():
     return Plate([Part("stand", one(body))], view=(-28, 40))
 
 
-@item(33, "Under-desk drawer", GROUP, PLA,
+@item(33, "Under-desk drawer", GROUP, PETG,
       "A slim hidden drawer for keys, pens and cards. The rails screw to the underside of any desk.",
       "Screw both rails up 184 mm apart (inside face to inside face), closed ends to the back, then slide the drawer in.",
       needs="4 wood screws, #8 or 4 mm, 12-16 mm long", fits="Needs 44 mm of free height under the desk")
@@ -379,7 +378,7 @@ def desk_drawer():
     return Plate([Part("drawer", body), Part("rail_left", left), Part("rail_right", right)], scene, view=(-30, 16))
 
 
-@item(34, "MagSafe bedside dock", GROUP, PLA,
+@item(34, "MagSafe bedside dock", GROUP, PETG,
       "Turns your own MagSafe puck into a stand. The phone snaps on sideways and shows the clock overnight.",
       "Press the puck in, run its cord down the channel and out under the back. Stick the dock down so the phone pulls free.",
       needs="Apple MagSafe charger (56 mm puck), foam tape", fits="iPhones in landscape, in a MagSafe case or bare")
@@ -405,9 +404,9 @@ def magsafe_dock():
     return Plate([Part("dock", body)], [(body, "body"), (puck, "metal"), (phone, "ghost")], view=(-38, 20))
 
 
-@item(35, "On a call / Come on in sign", GROUP, TWO,
+@item(35, "On a call / Come on in sign", GROUP, PETG,
       "A flip sign for the desk or the door shelf: one side asks for quiet, the other says hello.",
-      "Slide the sign into the foot and turn it round to change it.", needs="Two colours of PLA", fits="178 x 60 mm")
+      "Slide the sign into the foot and turn it round to change it.", fits="178 x 60 mm")
 def door_sign():
     t = 3.0
     body, ink = two_faces(slab(178, 60, t, 8, foot=0), t, "COME ON IN", "ON A CALL", 24, 156)
@@ -417,9 +416,9 @@ def door_sign():
     return Plate([Part("sign", body, 1, ink), Part("foot", foot)], [(up * body, "body"), (up * ink, "ink"), (foot, "alt")], view=(-22, 16))
 
 
-@item(36, "Two-colour desk ruler", GROUP, TWO,
+@item(36, "Two-colour desk ruler", GROUP, PETG,
       "150 mm on one edge, 6 inches on the other, with marks laid in flush so they never rub off.",
-      "It prints face down. Flip it over when it is cool.", needs="Two colours of PLA", fits="164 x 34 mm, steps of 2 mm and 1/8 inch")
+      "It prints face down. Flip it over when it is cool.", fits="164 x 34 mm, steps of 2 mm and 1/8 inch")
 def ruler():
     w, d, t, deep = 164, 34, 2.0, 0.6
     body = slab(w, d, t, 3, foot=0) - rod(4.6, 9, -78, 0, -1)

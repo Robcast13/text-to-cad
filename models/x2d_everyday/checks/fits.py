@@ -16,27 +16,17 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 LIMIT = 2.0  # mm3
-THREADED = {5, 11, 23, 65, 97, 100}
+THREADED = {5, 11, 23, 65, 97, 100, 110, 111, 128}
+GRIPS = {104, 106, 108, 112, 114}  # these squeeze what they hold
 
 
 def solid(shape):
     from lib.form import Form
-    from manifold3d import Manifold, Mesh
 
-    if isinstance(shape, Form):
-        return shape.m
-    whole = Manifold()
-    for piece in shape.solids():
-        points, faces = piece.tessellate(0.02, 0.15)
-        points = np.array([tuple(p) for p in points], dtype=np.float32)
-        points, index = np.unique(points.round(5), axis=0, return_inverse=True)
-        faces = index.reshape(-1)[np.array(faces, dtype=np.uint32)]
-        faces = faces[(faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])]
-        one = Manifold(Mesh(points, faces.astype(np.uint32)))
-        if one.status().name != "NoError":
-            raise ValueError(one.status().name)
-        whole = whole + one
-    return whole
+    try:
+        return Form.of(shape).m
+    except AssertionError as error:
+        raise ValueError(str(error)) from error
 
 
 def check(job):
@@ -54,9 +44,9 @@ def check(job):
             except ValueError as error:
                 return it.name, [(0.0, f"piece {k} {role}: {error}")]
     hits = []
-    printed = lambda role: role in ("body", "alt") or role.isdigit()  # the rest is what goes in it, drawn roughly
+    printed = lambda role: role == "lit" or it.dye(role) is not None  # the rest is what goes in it, drawn roughly
     for (i, a, one), (j, b, two) in combinations(parts, 2):
-        if not (printed(a) or printed(b)):
+        if not (printed(a) or printed(b)) or number in GRIPS and not (printed(a) and printed(b)):
             continue
         x, y = np.array(one.bounding_box()), np.array(two.bounding_box())
         if (x[:3] < y[3:]).all() and (y[:3] < x[3:]).all():
@@ -79,6 +69,8 @@ def main():
 
     wanted, jobs = {int(n) for n in sys.argv[1:]}, []
     for module in MODULES:
+        if not (Path(__file__).resolve().parent.parent / "src" / f"{module}.py").exists():
+            continue
         before = set(ITEMS)
         importlib.import_module(module)
         jobs += [(module, n) for n in sorted(set(ITEMS) - before) if not wanted or n in wanted]

@@ -1,0 +1,588 @@
+"""Desk and tech, 149 to 162: soft-cornered boxes, one dial, stripes."""
+
+import math
+
+import numpy as np
+import shapely
+import shapely.affinity as aff
+
+from lib.catalog import PETG, PETG_STRONG, Part, Plate, item
+from lib.kit import *  # noqa: F403
+
+ROOM, LOOK, FONT = "Desk and tech", "Retro", "righteous-400"
+GROUND = "#D8D2C6"
+
+
+def words(text, cap, x=0.0, y=0.0, **more):
+    return letters(text, FONT, cap, x, y, **{"track": 0.3, **more})
+
+
+# ---------------------------------------------------------------- 149
+
+
+@item(149, "Weighted tape dispenser", ROOM, PETG,
+      "Heavy enough to tear tape with one hand: fill the hollow base with coins or dry sand.",
+      "Fill the base, press the floor on and set the roll on its hub. The teeth are printed. For a cleaner cut, glue on the metal strip from an old dispenser.",
+      needs="About 300 g of coins or dry sand", fits="Tape to 20 mm wide and 62 mm across on a 25 mm core; 148 x 52 x 72 mm", colour=BLUE, look=LOOK)
+def weighted_tape_dispenser():
+    wide, wall = 52.0, 3.0
+    axle = (-30.0, 45.0)
+    # From the side: a big round shoulder over the roll, sloping down to the teeth.
+    outline = rounded(merge([circle(76, axle[0], 34), rect(76, 34, axle[0], 17), poly((-60, 0), (74, 0), (74, 36), (62, 36), (axle[0] + 20, 66), (axle[0], 60))]), 5, 24)
+    outline = outline.intersection(shapely.box(-90, 0, 90, 90))
+    body = bevel(outline, wide, 1.6, 1.6).at(z=-wide / 2).at(rx=90)
+    # Three stripes follow the outline on both sides, each thinner than the last.
+    lines = merge([outline.buffer(-q).difference(outline.buffer(-q - w)) for q, w in ((5.0, 4.0), (11.6, 2.6), (16.8, 1.4))])
+    body = body - side(lines, 1.6).at(y=-wide / 2) - side(lines, 1.6).at(y=wide / 2)
+    well = merge([circle(66, *axle), shapely.box(axle[0] - 33, axle[1], axle[0] + 33, 99), poly((axle[0], axle[1]), (axle[0] + 33, axle[1]), (56, 41), (56, 99), (axle[0], 99))])
+    body = body - side(well, 21.4)
+    body = body - side(merge([circle(8.6, *axle), shapely.box(axle[0] - 4.3, axle[1], axle[0] + 4.3, 99)]), 32)
+    # The hollow: straight walls, then a roof at 45 degrees. A floor plate closes it.
+    room = poly((-(wide / 2 - wall), -1), (wide / 2 - wall, -1), (wide / 2 - wall, 8), (3.0, 8 + wide / 2 - wall - 3.0), (-3.0, 8 + wide / 2 - wall - 3.0), (-(wide / 2 - wall), 8))
+    hollow = prism(room, 126).at(rx=90, rz=90).at(-60, 0, 0) & side(merge([shapely.box(-90, -2, 90, 9.6), poly((-90, 9), (90, 9), (54, 45), (-90, 45))]), 90)
+    hollow = hollow & (union([block(400, 200, 8.8), side(poly((-61.5, 0), (90, 0), (90, 60), (-20, 60), (-61.5, 18)), 200)]))
+    body = body - hollow
+    floor_ = shapely.box(-60, -(wide / 2 - wall), 66, wide / 2 - wall)
+    plate_ = prism(floor_.buffer(-0.12), 2.6)
+    body = body - prism(floor_, 2.62, -0.001)
+    # The teeth, on a lip at the front.
+    teeth = merge([poly((74 - 0.6, y - 1.25), (74 + 2.6, y), (74 - 0.6, y + 1.25)) for y in np.arange(-11.25, 11.3, 2.5)] + [shapely.box(72, -12.5, 73.8, 12.5)])
+    body = body + prism(teeth, 2.4, 33.6) + loft([np.column_stack([np.array([(70, -12.6), (x, -12.6), (x, 12.6), (70, 12.6)]), np.full(4, z)]) for x, z in ((73.9, 30.0), (74.0, 30.6), (75.6, 33.65))])
+    axle_ = bevel(circle(8.0), 31.0, 0.4, 0.4)
+    hub = bevel(circle(24.6), 19.4, 0.5, 0.5) - rod(8.2, 40, z=-1)
+    lie_ = lambda f: f.at(rx=90).at(axle[0], 0, axle[1])
+    tape = [(lie_(prism(ring(56, 25.6), 19, -9.5)), "glass"), (lie_(prism(ring(27.6, 25.4), 19.2, -9.6)), "#E9E2D2")]
+    return Plate([Part("body", body), Part("floor", plate_), Part("hub", hub, colour=BLACK), Part("axle", axle_, colour=BLACK)],
+                 [(body, BLUE), (plate_, BLUE), (lie_(hub.at(z=-9.7)), BLACK), (lie_(axle_.at(z=-15.5)), BLACK)] + tape, view=(-34, 24), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 150
+
+
+@item(150, "Flat-pack laptop riser", ROOM, PETG_STRONG,
+      "Lifts a laptop to a better height and lets air under it. Four flat pieces slot together, no screws.",
+      "Push the two cross bars down into the sides. It pulls apart to travel.", fits="Laptops to 17 inches; 228 x 236 x 116 mm", colour=BLACK, look=LOOK)
+def flat_pack_laptop_riser():
+    t = 8.0
+    # A side, drawn as it stands: front at the left, the laptop leaning on the slope with a lip at its foot.
+    front, back = 52.0, 112.0
+    plan = poly((-112, 0), (112, 0), (112, back - 6), (104, back), (-98, front), (-98, front + 13), (-112, front + 13))
+    plan = rounded(plan, 7, 3)
+    holes = merge([rounded(poly((-92 + 12, 14), (-28, 14), (-28, 57), (-80, 42)), 6, 0), circle(52, 14, 41), rounded(poly((56, 14), (96, 14), (96, 92), (56, 80)), 6, 0)])
+    rings_ = ring(70, 64, 14, 41)
+    body_face = rounded(plan.difference(holes).difference(rounded(shapely.box(-62, -30, 62, 5.0), 3)), 1.0, 1.0)
+    # Slots for the bars open at the top edge of the front and the rear post.
+    slots_ = (-20.5, 48.0)
+    line_y = lambda x: front + (x + 98) * (back - front) / 202
+    cuts = merge([rect(t + 0.4, 44, x, line_y(x)) for x in slots_])
+    side_ = bevel(body_face.difference(cuts), t, 0.8, 0.8) - prism(rings_.intersection(body_face.buffer(-1)), 5, t - 0.8)
+    bar_h = 40.0
+    bar = rect(222, bar_h, 0, 0, 6)
+    # Bars drop in from above: their notches open downwards and take the lower half.
+    bar = bar.difference(merge([rect(t + 0.4, bar_h, s * 88, -bar_h / 2) for s in (-1, 1)]))
+    windows = merge([rect(30, 16, x, 9, 7.9) for x in (-57, -19, 19, 57)])
+    bar_ = bevel(rounded(bar.difference(windows), 0.8, 0.8), t, 0.7, 0.7)
+    stand = lambda f, s: f.at(z=-t / 2).at(rx=90, rz=90).at(s * 88, 0, 0)
+
+    def across_(x):
+        low = line_y(x) - 42.0  # the bars drop until their notches meet the slots
+        return bar_.at(z=-t / 2).at(rx=90).at(0, x, low + bar_h / 2 + 0.05)
+    tilt = math.degrees(math.atan2(back - front, 202))
+    machine = [(prism(rect(320, 222, 0, 0, 12), 9), "#C9CED4"), (prism(rect(270, 104, 0, 38, 3), 0.4, 9), "#2B2D31"), (prism(rect(110, 66, 0, -62, 4), 0.3, 9), "#BCC2C8")]
+    screen = [(prism(rect(320, 214, 0, 107, 12), 5), "#C9CED4"), (prism(rect(306, 198, 0, 107, 4), 0.4, 5), "#14213D")]
+    on = lambda f: f.at(rx=tilt).at(0, 5.6, line_y(5.6) + 0.4)
+    laptop = [(on(f.at(0, 14.5, 0)), c) for f, c in machine] + [(on(f.at(rx=104).at(0, 121.5, 9.5)), c) for f, c in screen]
+    scene = [(stand(side_, -1), BLACK), (stand(side_, 1), BLACK)] + [(across_(x), BLUE) for x in slots_] + laptop
+    return Plate([Part("side", side_, n=2), Part("bar", bar_, n=2, colour=BLUE)], scene, view=(-30, 7), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 152
+
+
+@item(152, "Push-button cable winder", ROOM, PETG_STRONG,
+      "Pull both ends of a charging cable out and it stays where you stop. Press the button and a printed spring winds it back in.",
+      "Snap spring, arbor, spool and button in. Turn the spool 6 turns along its arrow: it clicks and holds. Lay the middle of the cable in the "
+      "slot, bring one end out at each side, snap the lid on, press the button. Leave it wound in when idle, so the spring keeps its pull.",
+      fits="116 x 120 x 30 mm; a cable up to 1.2 m long and 4 mm thick", colour=BLACK, look=LOOK)
+def push_button_cable_winder():
+    half, wall, floor = 58.0, 2.4, 2.4
+    disc_z, disc_t, channel = 17.6, 4.0, 5.6  # the spool's underside, its disc, the room the cable lies in
+    top = disc_z + disc_t + channel
+    outline = rect(2 * half, 2 * half, r=30)
+    pivot, lever_z, lever_t = np.array([16.0, -50.2]), disc_z - 2.0, 6.0
+    eye = polar(43.4, 225)
+    pegs = [(39, 39), (-39, 39), (-39.5, -39.5)]
+    ports = [(53.5, -26.0), (-53.5, 26.0)]
+
+    # The base.
+    body = bevel(outline, top, 1.0) - pocket(rect(2 * (half - wall), 2 * (half - wall), r=30 - wall), 60, floor, 0.8)
+    body = body + rod(7.0, 20.2 - floor + 0.6, z=floor - 0.6) + cone(9.2, 7, 1.1, z=floor)
+    body = body + rod(5.6, 16.4 - floor + 0.6, *eye, z=floor - 0.6)
+    body = body + rod(10.5, lever_z - 0.3 - floor + 0.6, *pivot, z=floor - 0.6) + rod(5.8, top - floor, *pivot, z=floor)
+    body = body + union([rod(9.5, top - floor, x, y, floor) for x, y in pegs])
+    inside = outline.buffer(-0.5)
+    for x, y in ports:  # each end leaves between two round shoulders
+        side = math.copysign(1, x)
+        shoulder = shapely.box(-7, -15, 4.0, 15) if side > 0 else shapely.box(-4.0, -15, 7, 15)
+        solid = move(shoulder, x, y).intersection(inside).difference(circle(2 * 46.4))
+        gap = rect(24, 18, x + side * 2, y).difference(merge([circle(12, x, y + 9), circle(12, x, y - 9)]))
+        body = body + prism(solid, top - floor, floor) - prism(gap, 20, disc_z + disc_t - 0.4)
+    body = body - prism(rect(20.4, 14, 0, -half), lever_t + 0.8, lever_z - 0.4)
+    body = body - union([rod(4.3, 9, x, y, top - 7) for x, y in pegs]) - rod(3.3, 9, *pivot, z=top - 5)
+    body = body - prism(rect(2 * half + 9, 2 * half + 9).difference(outline.buffer(-0.7)), 1.2, 8.4)  # one line round it
+
+    # The spring: ten turns from a square ring on the arbor to an eye on the base.
+    turns, thick, tall = 10.0, 1.2, 14.0
+    s = np.linspace(0, 1, 1400)
+    start = 225 + 360 * turns
+    a = np.radians(start - 360 * turns * s)
+    path = (9.4 + 31.8 * s)[:, None] * np.column_stack([np.cos(a), np.sin(a)])
+    strip = shapely.LineString(np.vstack([path, eye])).buffer(thick / 2, cap_style="flat")
+    hold = circle(18.6).union(circle(9.6, *eye))
+    square = rounded(rect(12, 12), 1.0)
+    face = strip.union(hold).difference(square.buffer(0.2)).difference(circle(6.0, *eye))
+    spring = prism(face, tall)
+
+    # What turns: a square arbor under a disc with a ratchet rim and a hub the cable runs through.
+    arbor = bevel(square, disc_z - floor - 0.5 + 2.9, 0.4, 0.4) - rod(7.5, 40, z=-1) - cone(10, 7.5, 1.3, z=-0.01)
+    count, tip, root = 30, 45.5, 43.5
+    step = 360 / count
+    rim = shapely.Polygon(np.vstack([polar(tip - (tip - root) * t, step * (k + t * 0.999) - 45.3) for k in range(count) for t in (0, 0.33, 0.66, 1)]))
+    t = np.linspace(-1, 1, 81)
+    s_path = np.column_stack([np.sign(t) * 21 * np.abs(t) * np.cos(0.85 * np.abs(t)), np.sign(t) * 21 * np.abs(t) * np.sin(0.85 * np.abs(t))])
+    slot = shapely.LineString(s_path).buffer(2.25, quad_segs=12)
+    hub = rounded(circle(34).difference(slot), 1.6, 0.1)
+    spool = prism(rim, disc_t) + bevel(hub, channel - 0.5, 0, 0.5, z=disc_t)
+    arrow = sector(37, 40, 100, 150).union(shapely.Polygon([polar(34.5, 149), polar(42.5, 149), polar(38.5, 161)]))
+    spool = spool - prism(square.buffer(0.15), 3.0) - prism(arrow, 1, disc_t - 0.6)
+    spool = spool - union([cone(11, 14.2, 1.7, *polar(31, a), disc_t - 1.6) for a in (0, 180, 270)])
+
+    # The button is one end of the pawl; a thin leaf keeps the other end in the ratchet.
+    def pawl(leaf):
+        hook = shapely.Polygon(np.vstack([polar(43.9, -45.7), polar(50.6, -45.0), polar(50.9, np.linspace(-47, -72, 14)), polar(46.6, np.linspace(-72, -52, 12))]))
+        arm = shapely.box(-9, -55.0, 16, -51.4)
+        head = rect(19.4, 7.2, 0, -58.1, 1.2)
+        spring_leaf = shapely.LineString([pivot + (2, -2.4), pivot + (9, -3.0), (40.5, leaf)]).buffer(0.5, cap_style="round")
+        shape = rounded(merge([hook, arm, head, circle(9.0, *pivot)]), 0.3, 0.8).union(spring_leaf)
+        return prism(shape.difference(circle(6.3, *pivot)), lever_t)
+
+    button = pawl(-53.6)
+
+    # The lid, printed face down.
+    lid_t = 2.4
+    lid = bevel(outline, lid_t, 1.0) + union([bevel(circle(4.25, -x, y), 6.4, 0, 0.6, z=lid_t - 0.01) for x, y in pegs])
+    lid = lid + bevel(circle(3.2, -pivot[0], pivot[1]), 4.4, 0, 0.5, z=lid_t - 0.01)
+
+    # Pictured with a cable half out.
+    up = lambda f, z: f.at(z=z)
+    coil = lambda turn: shapely.LineString(np.array([polar(r, a) for r, a in zip(np.linspace(20, 43, 160), np.linspace(turn, turn + 1000, 160))])).buffer(1.8)
+    ends = [line([(8, -43), (54, -27), (75, -26), (110, -34), (150, -30)], 3.6), line([(-8, 43), (-54, 27), (-75, 26), (-104, 30), (-128, 22)], 3.6)]
+    plug = [block(20, 11, 5, 158, -30, r=2), block(9, 8, 2.6, 171, -30, 1.2), block(20, 11, 5, -137, 21, r=2), block(9, 8, 2.6, -150, 21, 1.2)]
+    level = disc_z + disc_t + 0.8
+    scene = [(body, BLACK), (up(spring, floor + 0.5), BLACK), (up(arbor, floor + 0.3), BLACK), (up(spool, disc_z), BLUE),
+             (up(pawl(-52.2), lever_z), BLUE), (lid.flip(lid_t).at(z=top), CLEAR)]
+    scene += [(prism(merge([coil(a) for a in (-20, 160)]).difference(circle(35)), 3.6, level), "#E9ECEF")]
+    scene += [(prism(e, 3.6, level), "#E9ECEF") for e in ends] + [(up(p, level - 1), "#E9ECEF" if k % 2 == 0 else "metal") for k, p in enumerate(plug)]
+    parts = [Part("base", body), Part("spring", spring, plate=2), Part("arbor", arbor, plate=2), Part("spool", spool, colour=BLUE), Part("button", button, colour=BLUE),
+             Part("lid", lid, colour=CLEAR)]
+    return Plate(parts, scene, view=(-14, 44), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 151
+
+
+@item(151, "Arch headphone stand", ROOM, PETG,
+      "Three nested arches like a drawn rainbow. Headphones hang over the big one, a watch or cable over the small one.",
+      "Push the legs into the foot. The arches print lying down, so the layers run along them.", fits="250 mm tall, 160 x 112 mm foot", colour=BLACK, look=LOOK)
+def arch_headphone_stand():
+    parts, scene, foot_h, sink = [], [], 20.0, 14.0
+    arches = [("outer", 130.0, 234.0, 13.0, 46.0, BLACK), ("middle", 96.0, 217.0, 11.0, 36.0, BLUE), ("inner", 66.0, 202.0, 11.0, 26.0, GREY)]
+    foot = bevel(rect(160, 112, 0, 0, 30), foot_h, 0.8, 2.0)
+    for name, w, tall, wall, deep, colour in arches:
+        outer = merge([circle(w, 0, tall - w / 2), rect(w, tall - w / 2, 0, (tall - w / 2) / 2)])
+        inner = merge([circle(w - 2 * wall, 0, tall - w / 2), rect(w - 2 * wall, tall - w / 2 + 1, 0, (tall - w / 2) / 2 - 0.5)])
+        arch = bevel(outer.difference(inner), deep, 1.2, 1.2)
+        # A groove along the middle of each face, and dots on the big one.
+        mid = merge([circle(w - wall + 2, 0, tall - w / 2), rect(w - wall + 2, tall - w / 2, 0, (tall - w / 2) / 2)]).difference(merge([circle(w - wall - 2, 0, tall - w / 2), rect(w - wall - 2, tall - w / 2 + 1, 0, (tall - w / 2) / 2 - 0.5)]))
+        mid = mid.intersection(rect(300, 400, 0, 200 + 22))
+        arch = arch - prism(mid, 2, deep - 0.8) - prism(mid, 1.8, -1)
+        parts.append(Part(f"{name}_arch", arch, colour=colour))
+        up = arch.at(rx=90).at(0, deep / 2, foot_h - sink)
+        scene.append((up, colour))
+        for s in (-1, 1):
+            foot = foot - block(wall + 0.5, deep + 0.5, 40, s * (w - wall) / 2, 0, foot_h - sink - 0.2)
+    parts.append(Part("foot", foot, plate=2))
+    scene.append((foot, BLACK))
+    head = []
+    band = merge([circle(152, 0, 178)]).difference(circle(134, 0, 178)).intersection(rect(300, 200, 0, 278))
+    head += [(side(band, 24).at(z=2), "#3A3D42")]
+    for s in (-1, 1):
+        head += [(rod(66, 24).at(ry=90 * s).at(s * 62, 0, 160), "#2B2D31"), (rod(58, 12).at(ry=90 * s).at(s * 56, 0, 160), "#8C949C")]
+    return Plate(parts, scene, view=(-24, 16), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 153
+
+
+@item(153, "Geared phone stand", ROOM, PETG_STRONG,
+      "Roll the thumb wheel and a worm gear tips the phone to exactly the angle you want. It holds there by itself.",
+      "Drop the worm in its trough, pin the toothed quadrant between the cheeks, push the cradle on. Charge through the gap in the lip.",
+      fits="Phones to 13 mm thick with a case; tilts from about 45 to 85 degrees", colour=BLACK, look=LOOK)
+def geared_phone_stand():
+    pitch, teeth = 6.0, 42
+    r = pitch * teeth / 2 / math.pi
+    worm_z, worm_r, quad_t = 17.4, 8.0, 19.2
+    pivot = worm_z + worm_r + r
+    base_h = 19.4
+    along = lambda f, x: f.at(rx=90, rz=90).at(x, 0, 0)  # an outline in y and z, pulled along x
+    body = bevel(rect(88, 128, 0, 2, 22), base_h, 0.8, 1.6)
+    cheek = rounded(poly((-26, 0), (26, 0), (10, pivot), (-10, pivot)).union(circle(20, 0, pivot)), 2)
+    body = body + along(prism(cheek, 6), 9.9) + along(prism(cheek, 6), -15.9)
+    for s in (-1, 1):  # three stripes run over the deck beside the gears
+        body = body - prism(merge([rect(2.6, 200, s * (24 + 5.2 * k), 0) for k in range(3)]), 2, base_h - 0.8)
+    # A trough for the worm, two open bearings and a well for the thumb wheel, all open to the top.
+    body = body - rod(19.6, 62.5, z=-29).at(rx=90).at(0, 0, worm_z) - block(19.6, 62.5, 40, 0, -2.25, worm_z)
+    body = body - rod(9.6, 88, z=-48).at(rx=90).at(0, 0, worm_z) - block(9.6, 88, 40, 0, 4, worm_z)
+    body = body - block(38, 11.4, 60, 0, -44.6, 1.6) - pin_hole(8.3, 60, 0, 0, pivot)
+    # The worm prints standing on its wheel.
+    knurl = dressed(circle(29.6), 10, lambda u: reed(u, 30, 1.0), 30 * 14, 1.0, foot=0.6, top=0.6, low=0.7, high=9.3)
+    worm = knurl - prism(ring(20, 16.8), 0.6) + rod(9.0, 87, z=9.9) + cone(9.0, 14.0, 2.6, z=20.3) + screw(18.8, 54, pitch, 2.4, starts=1, z=22.8)
+    laid = lambda f: f.at(rx=-90).at(0, -49.6, worm_z)
+    # The quadrant's teeth are cut by the worm itself, one small turn at a time.
+    q = r + 0.7
+    arc = lambda q, half: [(q * math.cos(a), q * math.sin(a)) for a in np.radians(np.linspace(-90 - half, -90 + half, 60))]
+    quad = rounded(merge([shapely.Polygon(arc(q, 40) + [(9, 0), (-9, 0)]), circle(22)]), 0.6, 3)
+    quad = quad.difference(merge([circle(8.3)] + [circle(9, *polar(24, a)) for a in (-68, -112)]))
+    lean = 25.0  # the middle of its travel
+    tab = aff.rotate(rect(26, 15.6, 0, 13.4), 90 - lean, origin=(0, 0)).difference(circle(8.3))
+    wheel = bevel(merge([quad, tab]), quad_t, 0.4, 0.4)
+    in_place = lambda f, a=0.0: f.at(z=-quad_t / 2).at(rz=a).at(rx=90, rz=90).at(z=pivot)
+    home = lambda f: f.at(z=-pivot).at(rz=-90).at(rx=-90).at(z=quad_t / 2)
+    hob, tooth = laid(screw(18.8, 54, pitch, 2.4, starts=1, grow=0.16, z=22.8)), 360 / teeth
+    passes = union([home(hob.at(0, pitch * k / 12, 0)).at(rz=-tooth * k / 12) for k in range(12)])
+    for k in range(-5, 6):
+        wheel = wheel - passes.at(rz=tooth * k)
+    # The cradle prints on its side: a leaning back with a lip, and a pocket for the quadrant.
+    wide = 76.0
+    back = rounded(poly((-34, 0), (96, 0), (96, 6), (-28, 6), (-28, 24), (-34, 24)), 1.6, 1.6)
+    cradle = bevel(merge([back, poly((-24, 0.2), (-19, -8.6), (19, -8.6), (24, 0.2))]), wide, 0.6, 0.6)
+    ink = prism(line([(-31, 20), (-31, 3), (92, 3)], 2.0), 0.6)
+    cradle = cradle - block(26.3, 9.0, quad_t + 0.4, 0, -4.4, (wide - quad_t - 0.4) / 2) - ink
+    middle = wide / 2
+    cradle = cradle - along(prism(poly((5, middle - 7), (6.4, middle - 7), (26, middle - 28), (26, middle + 28), (6.4, middle + 7), (5, middle + 7)), 12), -40)
+    hang = lambda f: f.at(z=-wide / 2).at(0, 21.4, 0).at(rz=90 - lean).at(rx=90, rz=90).at(z=pivot)
+    pin = bevel(circle(13), 2.4, 0.5, 0.0) + rod(8.0, 32.0, z=2.3) + cone(8.0, 7, 0.6, z=34.25)
+    scene = [(body, BLACK), (laid(worm), BLUE), (in_place(wheel), GREY), (pin.at(ry=90).at(-18.4, 0, pivot), BLUE), (hang(cradle), BLACK), (hang(ink), WHITE)]
+    phone = block(150, 9.5, 74).at(75 - 27.4, 6 + 5.1, wide / 2 - 37)
+    scene += [(hang(phone), "#2B2D31"), (hang(block(142, 0.4, 68, 47.6, 16.2, wide / 2 - 34)), "#5C86C9")]
+    return Plate([Part("base", body), Part("worm", worm, colour=BLUE), Part("quadrant", wheel, colour=GREY), Part("pin", pin, colour=BLUE), Part("cradle", cradle, ink=ink)], scene, view=(-38, 24), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 154
+
+
+@item(154, "Watch and earbud stand", ROOM, PETG,
+      "A dial for a base, one dot for a hand. The watch wraps round the drum and the earbuds sit in front.",
+      "Push the drum's stem into the base.", fits="Watches with a closed or open strap; buds cases to 66 x 52 mm", colour=BLACK, look=LOOK)
+def watch_and_earbud_stand():
+    d, h, rear = 146.0, 17.0, 56.0
+    ticks = merge([aff.rotate(rect(1.8 if k % 5 else 3.4, 5.4 if k % 5 else 9, 0, d / 2 - (6.4 if k % 5 else 8.2)), -6 * k, origin=(0, 0)) for k in range(60)])
+    base = bevel(circle(d), h, 0.8, 1.8) - pocket(rect(68, 54, 0, -20, 15), 40, 6, 1.4)
+    base, ink = inlay(base, ticks, h)
+    base = base - prism(rect(26.5, 16.5, 0, rear - 8), 40, 4)
+    # The drum prints on its back. It stands clear of its neck, so a closed strap slips over it.
+    head = squircle(52, 40, 2.6)
+    drum = bevel(rounded(merge([move(head, 0, 96), rect(26, 100, 0, 50)]), 1.0, 9), 16, 0.8, 0.8) + bevel(move(head, 0, 96), 48, 0.8, 1.8)
+    drum, dot = inlay(drum, circle(9, 13, 101), 48)
+    stand = lambda f: f.at(rx=90).at(0, rear, 4.1)
+    buds = [(block(60, 46, 24, 0, -20, 6.2, 14), "#F3F5F7"), (block(60.4, 46.4, 0.6, 0, -20, 22, 14), "#C9CED4")]
+    y = rear - 32
+    watch = [(prism(squircle(56, 44, 2.6).difference(squircle(53, 41, 2.6)), 22, -11).at(rx=90).at(0, y, 100.1), "#3A3D42"), (rod(40, 10).at(0, y, 122.5), "metal"), (rod(35, 0.6, 0, y, 132.5), "#1B2A4A")]
+    scene = [(base, BLACK), (ink, WHITE), (stand(drum), BLUE), (stand(dot), WHITE)] + buds + watch
+    return Plate([Part("base", base, ink=ink), Part("drum", drum, ink=dot, colour=BLUE)], scene, view=(-20, 30), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 155
+
+
+@item(155, "Radio catch-all", ROOM, PETG,
+      "A tray for keys, coins and dongles with a lid that looks like an old pocket radio. Lift it by the tuning knob.",
+      "Press the knob into the lid.", fits="Inside 168 x 98 x 34 mm", colour=BLACK, look=LOOK)
+def radio_catch_all():
+    w, d, h = 176.0, 106.0, 40.0
+    face = rect(w, d, 0, 0, 18)
+    box = bevel(face, h, 0.8, 0.0) - pocket(rect(w - 7, d - 7, 0, 0, 14.6), 90, 2.4, 2.0)
+    box = box - union([prism(face.buffer(1).difference(face.buffer(-0.9)), 2.4, z) for z in (8, 13.2, 18.4)])
+    t = 3.0
+    lid = bevel(face, t, 1.2, 0.0) + prism(rect(w - 7.6, d - 7.6, 0, 0, 14.3).difference(rect(w - 11, d - 11, 0, 0, 12.8)), 4, t - 0.01)
+    speaker = dots(circle(82, -38, 0), 7.2, 3.8)
+    lid = lid - prism(speaker, 9, -1)
+    scale_ = merge([rect(0.9 if k % 4 else 1.4, 4.4 if k % 4 else 7.4, 14 + 3.4 * k, 26) for k in range(18)] + [words(n, 6, 16 + 25.5 * k, 37, track=0.1) for k, n in enumerate(("88", "98", "108"))])
+    brand = merge([rect(62, 2.6, 42, 10 - 5.0 * k, 1.2) for k in range(3)])
+    ink_face = merge([scale_, brand, ring(91, 88.4, -38, 0)])
+    ink = prism(aff.scale(ink_face, -1, 1, origin=(0, 0)), 0.6)
+    lid = lid.at(0) - ink - rod(8.2, 20, -42, -28, -1)
+    lid = bevel(face, t, 1.2, 0.0) + prism(rect(w - 7.6, d - 7.6, 0, 0, 14.3).difference(rect(w - 11, d - 11, 0, 0, 12.8)), 4, t - 0.01)
+    lid = lid - prism(aff.scale(speaker, -1, 1, origin=(0, 0)), 9, -1) - ink - rod(8.2, 20, -42, -28, -1)
+    knob = dressed(circle(34), 15, lambda u: reed(u, 28, 1.0), 28 * 16, 1.2, foot=1.0, top=0.6, low=2.4, high=13)
+    pointer = rect(2.8, 11, 0, 9.4, 1.2)
+    knob = knob + rod(7.95, 4.4, z=14.9)
+    knob, knob_ink = knob - prism(pointer, 0.6), prism(pointer, 0.6)
+    up = lambda f: f.flip(t).at(z=h)
+    turn_ = lambda f: f.flip(15).at(42, -28, h + t + 0.05)
+    lid_there = [(up(lid), BLACK), (up(ink), WHITE), (turn_(knob), BLUE), (turn_(knob_ink), WHITE)]
+    shut = [(box, BLACK)] + lid_there
+    inside = [(box, BLACK), (rod(24, 2, -40, 12, 3), "metal"), (rod(24, 2, -28, 0, 5.2), "metal"), (rod(19, 2, -50, -8, 3), "#C9A44A"), (block(44, 17, 8, 24, 14, 3, 3).at(rz=0), "#2B2D31"), (block(56, 34, 9, 36, -18, 3, 6), "#E9EDF0")]
+    return Plate([Part("box", box), Part("lid", lid, ink=ink), Part("knob", knob, ink=knob_ink, colour=BLUE)], pose(shut, 0, -66) + pose(inside, 20, 74), view=(-18, 44), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 156
+
+
+@item(156, "Power strip cover", ROOM, PETG,
+      "Hides a power strip and its plugs. Slots over the whole top let the warmth out, and cables leave at both ends.",
+      "Stand it over the strip with the cables through the two arches. Leave out chargers that run hot, and keep it off carpet.", fits="Strips to 216 mm long, 92 mm wide with the plugs, 66 mm tall", colour=BLACK, look=LOOK)
+def power_strip_cover():
+    w, d, h, t = 226.0, 102.0, 70.0, 2.4
+    face = rect(w, d, 0, 0, 24)
+    body = bevel(face, h, 2.0, 0.6) - prism(rect(w - 2 * t, d - 2 * t, 0, 0, 24 - t), 99, 3.0) # top down on the bed
+    grille = slots(rect(w - 34, d - 28, 0, 0, 14), 7.0, 3.0, 0, 6.0)
+    body = body - prism(grille, 20, -1)
+    arch = lambda r: merge([circle(2 * r, 0, h - r + 6), rect(2 * r, 20, 0, h - r + 16), poly((-r * 0.707, h - r + 6 - r * 0.707), (r * 0.707, h - r + 6 - r * 0.707), (0, h + 6 - r - r * 1.414))])
+    body = body - prism(arch(13), 300, -150).at(rx=90, rz=90)
+    body = body - union([prism(face.buffer(1).difference(face.buffer(-0.8)), 2.4, z) for z in (44, 49.2, 54.4)])
+    vents = merge([rect(3, 22, x, 23, 1.4) for x in np.arange(-84, 85, 7.0)])
+    vents = merge([merge([rect(3, 20, x, 22), poly((x - 1.5, 32), (x + 1.5, 32), (x, 33.5))]) for x in np.arange(-84, 85, 7.0)])
+    body = body - side(vents, 300)
+    up = body.flip(h)
+    lead = [(line_3d([(-190, 0, 4), (-118, 0, 4), (-100, 0, 14)], 7), "#E9ECEF"), (line_3d([(100, 0, 14), (120, 6, 4), (186, 30, 4)], 5), "#E9ECEF")]
+    return Plate([Part("cover", body)], [(up, BLACK)] + lead, view=(-24, 32), ground=GROUND)
+
+
+def line_3d(points, d):
+    """A round cable through points."""
+    from lib.form import Manifold
+
+    ball = Manifold.sphere(d / 2, 20)
+    out = None
+    for a, b in zip(points[:-1], points[1:]):
+        piece = Manifold.batch_hull([ball.translate(a), ball.translate(b)])
+        out = piece if out is None else out + piece
+    return Form(out)
+
+
+# ---------------------------------------------------------------- 157
+
+
+@item(157, "Controller stand", ROOM, PETG,
+      "Two game controllers, one above the other, on a spine with a 70s stripe.",
+      "Slide the hooks down into their keyholes and stand the spine in the foot.", fits="Most console controllers; 216 mm tall", colour=BLACK, look=LOOK)
+def controller_stand():
+    w, tall, t, foot_h = 84.0, 212.0, 9.0, 20.0
+    spine = bevel(merge([circle(w, 0, tall - w / 2), rect(w, tall - w / 2, 0, (tall - w / 2) / 2)]), t, 0.8, 0.8)
+    loop = lambda q: merge([circle(2 * q, 0, tall - w / 2), rect(2 * q, tall, 0, -w / 2)])
+    bands = merge([loop(a).difference(loop(b)) for a, b in ((36, 29), (25.6, 21.6), (18.4, 16.4))]).intersection(rect(w, tall, 0, 24 + tall / 2))
+    levels = (74.0, 152.0)
+    bands = bands.difference(merge([circle(12, x, y) for x in (-9, 9) for y in levels]))
+    spine, ink = inlay(spine, bands, t)
+    button = lambda x, y: rod(8.0, 3.4, x, y, t - 0.05) + cone(8.0, 13.0, 2.5, x, y, t + 3.3) + rod(13.0, 1.2, x, y, t + 5.75)
+    spine = spine + union([button(x, y) for x in (-9, 9) for y in levels])
+    # A cradle prints on its back: two fingers rise from a plate with a keyhole for each button.
+    plate_ = bevel(rect(76, 42, 0, 0, 10), 12, 0.8, 1.0)
+    finger = rounded(poly((-20, 0), (-20, 13), (-10, 48), (8, 66), (15, 66), (16.5, 61), (0, 44), (0, 0)), 1.6, 6)
+    cradle = plate_ + union([prism(finger, 20, x).at(rx=90, rz=90) for x in (-37, 17)])
+    for x in (-9, 9):
+        cradle = cradle - prism(merge([circle(14, x, -9), rect(8.6, 17, x, 0), circle(8.6, x, 8.3)]), 4.05, -1) - prism(merge([circle(14, x, -9), rect(14, 17, x, 0), circle(14, x, 8.3)]), 4.6, 3.0)
+    foot = bevel(rect(140, 120, 0, 0, 30), foot_h, 0.8, 2.0) - block(t + 0.5, w + 0.5, 60, -26, 0, 5)
+    foot = foot - prism(merge([rect(3, 96, 20 + 8 * k, 0, 1.4) for k in range(3)]), 3, foot_h - 0.8)
+    up = lambda f: f.at(rx=90, rz=90).at(-26 - t / 2, 0, 5.1)
+    scene = [(foot, BLACK), (up(spine), BLACK), (up(ink), WHITE)]
+    pad = rounded(merge([move(squircle(118, 58, 3), 0, 12), move(circle(42), -52, -14), move(circle(42), 52, -14)]), 6, 16)
+    loops = lambda f, z: np.column_stack([np.array([f.exterior.interpolate(q, normalized=True).coords[0] for q in np.linspace(1, 0, 200, endpoint=False)]), np.full(200, z)])
+    solid = loft([loops(pad.buffer(-q), z) for z, q in ((0, 17), (4, 11), (12, 4), (20, 1), (26, 0), (32, 2), (36, 7))])
+    for z, c, hue in zip(levels, ("#F3F5F7", "#3A3D42"), ("#2B2D31", "#C9CED4")):
+        scene += [(up(cradle.at(0, z - 8, t + 0.05)), BLUE)]
+        rest = lambda f: f.at(rz=90).at(ry=8).at(33, 0, 5.1 + z - 8 + 16)
+        scene += [(rest(solid), c), (rest(rod(13, 5, -30, 18, 34)), hue), (rest(rod(13, 5, 18, -2, 34)), hue), (rest(rod(6, 3, 40, 18, 34.6)), hue), (rest(rod(6, 3, 32, 25, 34.6)), hue)]
+    return Plate([Part("spine", spine, ink=ink), Part("foot", foot, plate=2), Part("cradle", cradle, n=2, colour=BLUE)], pose(scene, rz=-90), view=(-30, 22), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 158
+
+
+@item(158, "Stepped pen block", ROOM, PETG,
+      "Three steps of pens, scissors and notes with a white stripe that climbs over all of them.",
+      "", fits="22 pens to 11 mm, a slot for scissors and a ruler; 96 x 92 x 96 mm", colour=BLUE, look=LOOK)
+def stepped_pen_block():
+    w, heights, depth = 96.0, (36.0, 66.0, 96.0), (32.0, 30.0, 30.0)
+    body, y = None, -46.0
+    outline = rect(w, 92, 0, 0, 14)
+    stripes = merge([rect(q, 200, x, 0) for x, q in ((27.0, 6.0), (35.0, 3.6), (40.6, 1.8))])
+    for k, (h, d) in enumerate(zip(heights, depth)):
+        piece = bevel(rounded(outline.intersection(shapely.box(-w, y, w, 60)), 8 if k else 13.9, 0), h, 0.8 if k == 0 else 0, 1.6)
+        body = piece if body is None else body + piece
+        y += d
+    y = -46.0
+    spots = []
+    for k, (h, d) in enumerate(zip(heights, depth)):
+        middle = y + d / 2 + (0.6 if k == 0 else 0)
+        if k == 2:
+            body = body - pocket(rect(62, 17, -11, middle, 3), 200, 26, 0.8)
+        else:
+            for x, yy in grid(4, 2, 15.4, 13.8, -14.5, middle):
+                spots.append((x, yy, h))
+                body = body - pocket(circle(11.4, x, yy), 200, 3 + 8 * k, 0.6)
+        y += d
+    marks, y = [], -46.0
+    for k, (h, d) in enumerate(zip(heights, depth)):
+        strip = stripes.intersection(outline.buffer(-2.6)).intersection(shapely.box(-w, y + (0 if k == 0 else 2.2), w, y + d - (0.05 if k < 2 else 2.4)))
+        body, ink = inlay(body, strip, h)
+        marks.append(ink)
+        y += d
+    ink = marks[0] + marks[1] + marks[2]
+    pens = []
+    colours = ("#F3F5F7", "#B5483F", "#1E1F22", "#E0B13E", "#1B49C8")
+    for k, (x, yy, h) in enumerate(spots):
+        if k % 3 != 1:
+            pens += [(rod(7.6, 138, x, yy, 12), colours[k % 5]), (cone(7.6, 2, 9, x, yy, 150), "#D8B98A")]
+    pens += [(block(30, 2.4, 150, -24, 30, 27), "#C9CED4")]
+    return Plate([Part("block", body, ink=ink)], [(body, BLUE), (ink, WHITE)] + pens, view=(-26, 28), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 159
+
+
+@item(159, "Letter and bill sorter", ROOM, PETG,
+      "Four quarter circles stand one behind the other, like a setting sun, with room for post between them.",
+      "Push the discs into the slots, tallest at the back. The white one is PLA from the auxiliary nozzle.", fits="Three gaps of 24 mm; 186 x 112 mm foot", colour=BLACK, look=LOOK)
+def letter_and_bill_sorter():
+    w, d, h, t = 186.0, 112.0, 16.0, 5.0
+    foot = bevel(rect(w, d, 0, 0, 20), h, 0.8, 1.8)
+    ys = [-41, -13.5, 14, 41.5]
+    foot = foot - union([prism(rect(170, 14.5, 0, (a + b) / 2, 5), 9, h - 1.4) for a, b in zip(ys[:-1], ys[1:])])
+    parts, scene = [], []
+    for k, (r, colour) in enumerate(((84.0, BLUE), (108.0, WHITE), (132.0, GREY), (156.0, BLACK))):
+        quarter = sector(0, r, 0, 90, 0, 0)
+        rings_ = merge([sector(q - 1.2, q + 1.2, 6, 84) for q in np.arange(r - 12, 24, -14)]).intersection(sector(0, r, 0, 90))
+        disc = bevel(rounded(merge([quarter]), 2.0), t, 0.6, 0.6) - prism(rings_, 1.2, t - 0.7)
+        tenon = rect(r - 10, 11.4, r / 2, -5.6)
+        disc = disc + bevel(tenon, t, 0.4, 0.4) + prism(rect(r - 10, 3, r / 2, 0), t - 1.2, 0.6)
+        parts.append(Part(f"disc_{k + 1}", disc, colour=colour, plate=1))
+        x0 = -w / 2 + 9
+        foot = foot - prism(rect(r - 9.4, t + 0.45, x0 + r / 2, ys[k]), 40, h - 11.8)
+        scene.append((disc.at(rx=90).at(x0, ys[k] + t / 2, h + 0.05), colour))
+    parts.insert(0, Part("foot", foot, plate=2))
+    scene.append((foot, BLACK))
+    post = [(block(150, 0.8, 100, 6, ys[0] + 9 + 3 * k, h - 1.2), "#F3F0E6" if k % 2 else "#DCE4EA") for k in range(3)] + [(block(130, 0.8, 118, 0, ys[1] + 9 + 4 * k, h - 1.2), "#E8DCC4" if k else "#F3F5F7") for k in range(3)]
+    post += [(block(160, 1.0, 126, 4, ys[2] + 12, h - 1.2), "#D9C49C")]
+    return Plate(parts, scene + post, view=(-32, 26), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 160
+
+
+@item(160, "Cable pebbles", ROOM, PETG,
+      "Smooth weights with a groove on top. Press a cable in and its end stays on the desk, with no glue.",
+      "Fill the hollow with coins, then press the lid in underneath.", needs="About 12 coins or washers to 25 mm", fits="Cables 3 to 5 mm; 58 x 46 x 24 mm each", colour=BLACK, look=LOOK)
+def cable_pebbles():
+    def pebble(w, d, h):
+        levels = np.concatenate([np.linspace(0, 1.2, 4), np.linspace(1.2, h, 40)[1:]])
+
+        def at_(z):
+            if z <= 1.2:
+                return squircle(w - 2 * (1.2 - z) - 4, d - 2 * (1.2 - z) - 4, 2.5, 200)
+            q = (z - 1.2) / (h - 1.2)
+            swell = 1 - max(0, (q - 0.22) / 0.78) ** 2.6 * 0.62
+            foot = 4 * max(0, 1 - q / 0.22) ** 1.6
+            return squircle(max(w * swell - foot, 6), max(d * swell - foot, 6), 2.5, 200)
+        loops = []
+        for z in levels:
+            loops.append(np.column_stack([np.array(at_(z).exterior.coords)[:-1], np.full(200, z)]))
+        body = loft(loops)
+        body = body - rod(26.4, h - 11.5, z=-0.01) - cone(29.6, 28.4, 2.4, z=-0.01)
+        cable = merge([circle(5.2, 0, h - 5.4), poly((-1.7, h - 5.4), (1.7, h - 5.4), (1.7, h - 2.6), (3.6, h + 0.6), (-3.6, h + 0.6), (-1.7, h - 2.6))])
+        return body - prism(cable, 200, -100).at(rx=90)
+    lid = bevel(circle(28.6), 2.2, 0.5, 0.0) - prism(rect(12, 2.4, 0, 0, 1), 1.0, -0.01)
+    parts, scene = [], []
+    for k, (w, d, h, colour, x, y, turn) in enumerate(((60, 48, 25, BLACK, -58, 0, 12), (54, 44, 24, BLUE, 8, 22, -18), (48, 42, 23, GREY, 66, -8, 30))):
+        body = pebble(w, d, h)
+        parts.append(Part(f"pebble_{k + 1}", body, colour=colour))
+        parts.append(Part(f"lid_{k + 1}", lid, colour=colour))
+        scene += [(body.at(x, y, 0, turn), colour)]
+        a = math.radians(turn + 90)
+        go = np.array([math.cos(a), math.sin(a)])
+        p = np.array([x, y])
+        z = h - 5.4
+        scene += [(line_3d([(*(p + go * 120), 2.4), (*(p + go * 44), 2.4), (*(p + go * 25), z), (*(p - go * 25), z), (*(p - go * 40), z - 2)], 4.0), "#E9ECEF"), (line_3d([(*(p - go * 40), z - 2), (*(p - go * 56), z - 5)], 8.0), "#C9CED4")]
+    return Plate(parts, scene, view=(-10, 36), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 161
+
+
+@item(161, "Gear clicker", ROOM, PETG,
+      "A fidget with its works on show: spin the blue wheel and four gears turn under the clear cover with a soft click.",
+      "Drop the gears on their pins, press the cover on.", fits="84 mm across, 17 mm thick", colour=BLACK, look=LOOK)
+def gear_clicker():
+    m, big, small, gt = 1.6, 22, 14, 6.0
+    reach, d, h, t = m * (big + small) / 2 + 0.15, 94.0, 14.4, 2.0
+    rim = h - t
+    base = bevel(circle(d), h, 0.8, 0.0) - rod(85.2, 40, z=2.4) - rod(86.6, 9, z=rim)
+    base = base - union([prism(circle(d).buffer(2).difference(circle(d - 1.8)), 1.8, z) for z in (4, 8)])
+    pins = [(0.0, 0.0)] + [tuple(polar(reach, a)) for a in (90, 210, 330)]
+    base = base + union([rod(5.6, 8.0, x, y, 2.3) + rod(9.4, 0.5, x, y, 2.3) for x, y in pins])
+    # The knob is as wide as its hole in the cover, so the wheel prints as one straight piece.
+    knob = dressed(circle(26), 16.6, lambda u: reed(u, 20, 1.0), 20 * 16, 1.0, foot=0.0, top=0.9, low=11.6, high=15.4)
+    centre = bevel(gear(m, big, 0.3), gt, 0.3, 0.3) + knob
+    centre = centre - rod(6.1, 9.0, z=-0.01) - cone(6.1, 0.6, 2.8, z=8.95) - prism(ring(18.4, 15.6), 2, 16.0)
+    planet = bevel(gear(m, small, 0.3).difference(circle(6.1)), gt, 0.3, 0.3) - prism(spun(circle(3.2, 6.6, 0), 5), 20, -1)
+    # A thin leaf from the wall rides on the wheel's teeth.
+    a0 = 2 * 360 / big
+    leaf = line([polar(43.0, a0 + 38), polar(34, a0 + 24), polar(24, a0 + 9), polar(m * (big / 2 + 1) - 0.95 + 0.65, a0)], 1.3)
+    base = base + prism(leaf, 6.4, 2.3)
+    cover = bevel(circle(86.1).difference(merge([circle(26.8)] + [circle(19.5, x, y) for x, y in pins[1:]] + [circle(6, *polar(34, a)) for a in (30, 150, 270)])), t, 0.4, 0.4)
+    cover = cover + union([rod(1.8, 1.4, *polar(42.5, a), 0.3) for a in range(0, 360, 30)])
+    scene = [(base, BLACK), (centre.at(z=2.9), BLUE), (cover.at(z=rim + 0.02), CLEAR)]
+    for (x, y), a in zip(pins[1:], (90, 210, 330)):
+        phase = (a * big / 360) % 1  # where the wheel's teeth stand along the line to this gear; a gap faces angle 0
+        scene.append((planet.at(rz=a + 180 + (phase + 0.5) * 360 / small).at(x, y, 2.9), WHITE if a == 90 else GREY))
+    parts = [Part("base", base), Part("wheel", centre, colour=BLUE), Part("gear", planet, n=2, colour=GREY), Part("white_gear", planet, colour=WHITE), Part("cover", cover, colour=CLEAR)]
+    return Plate(parts, scene, view=(-16, 44), ground=GROUND)
+
+
+# ---------------------------------------------------------------- 162
+
+
+@item(162, "Focus dial", ROOM, PETG,
+      "Tells the room what you are doing. Roll the wheel until the window says focus, on a call, break or come in.",
+      "Snap the wheel onto the back's pin, close the front over it and stand both in the foot.", fits="104 mm wide, 104 mm tall", colour=BLACK, look=LOOK)
+def focus_dial():
+    w, tall, t, wheel_d = 100.0, 117.0, 3.0, 108.0
+    outline = rect(w, tall, 0, 0, 24)
+    # The front prints face down. The wheel stands proud of both sides, where a thumb can roll it.
+    window = rect(56, 17, 0, 37, 5)
+    front = bevel(outline, 10.8, 1.0, 0.0) - prism(circle(wheel_d + 3), 30, t) - prism(rect(w - 5, tall - 5, 0, 0, 21.6), 20, 8.3)
+    front = front - prism(window, 20, -1) - prism(shapely.box(-90, -24, 90, 24).difference(shapely.box(-w / 2 + 3, -90, w / 2 - 3, 90)), 30, t)
+    rows = merge([rect(56, q, 0, y, q / 2 - 0.05) for q, y in ((6.0, 18), (4.2, 9), (3.0, 1.5))])
+    marks = merge([rows, frame(window.buffer(3.2), 0, 1.2), dots(rect(56, 26, 0, -18, 0), 7.0, 3.0).difference(circle(16, 0, -18)), circle(9, 0, -18)])
+    ink = prism(aff.scale(marks, -1, 1, origin=(0, 0)), 0.6)
+    front = front - ink
+    # The wheel: four words, a quarter turn apart.
+    rim = dressed(circle(wheel_d), 4.4, lambda u: reed(u, 72, 1.0), 72 * 12, 0.9, foot=0.4, top=0.4, low=0.5, high=3.9)
+    texts = merge([aff.rotate(words(p, 8.0, 0, 37, wide=46), 90 * k, origin=(0, 0)) for k, p in enumerate(("FOCUS", "ON A CALL", "BREAK", "COME IN"))])
+    ink2 = prism(aff.scale(texts, -1, 1, origin=(0, 0)), 0.6)
+    wheel = rim - rod(10.4, 20, z=-1) - ink2 - union([cone(4.0, 6.4, 1.2, *polar(17, a), 3.25) for a in (0, 90, 180, 270)])
+    # The back: a pin for the wheel and a springy tongue with a bump, for the clicks.
+    back = bevel(rect(w - 5.4, tall - 5.4, 0, 0, 21.4), 2.4, 0.4, 0.0)
+    slot_ = merge([rect(1.2, 32, s * 5.6, 24) for s in (-1, 1)] + [rect(12.4, 1.2, 0, 8.6)])
+    back = back - prism(slot_, 9, -1) - prism(rect(10.4, 26, 0, 26), 9, 1.6) + rod(10.0, 5.0, z=2.3) + cone(5.0, 3.0, 1.6, 0, 17, 1.55)
+    foot = bevel(rect(100, 58, 0, 0, 18), 15, 0.8, 1.6)
+    lean = 14.0
+    foot = foot - (block(w + 9, 11.2, 60).at(rx=-lean).at(0, -4.0, 4.0) & block(200, 200, 90, 0, 0, 4.0))
+    stand = lambda f: f.at(z=-5.4).at(ry=180).at(rx=90).at(0, 0, tall / 2).at(rx=-lean).at(0, -3.6, 5.6)
+    inside = lambda f: f.at(z=t + 0.3)
+    scene = [(foot, BLACK), (stand(front), BLACK), (stand(ink), WHITE), (stand(inside(wheel)), BLUE), (stand(inside(ink2)), WHITE), (stand(back.flip(0).at(z=10.75)), BLACK)]
+    return Plate([Part("front", front, ink=ink), Part("wheel", wheel, ink=ink2, colour=BLUE), Part("back", back, plate=2), Part("foot", foot, plate=2)], scene, view=(-18, 22), ground=GROUND)
+
+
+

@@ -4,7 +4,7 @@ import math
 
 import build123d as bd
 
-from lib.catalog import AUX, PETG, PETG_STRONG, PLA, PLA_STRONG, TWO, Part, Plate, item, shown
+from lib.catalog import AUX, PETG, PETG_STRONG, Part, Plate, item, shown
 from lib.shapes import *  # noqa: F403
 
 GROUP = "Bath & laundry"
@@ -45,7 +45,7 @@ def tube_squeezers():
     slot = block(66, 1.5, 30, 4, 0, -1)
     wing = at(-42 - 16) * slab(34, 26, 9.6, 6, foot=0.6, top=0.8)
     key = one(core - slot + wing)
-    return Plate([Part("key", key, 2)], [(key, "body"), (at(10, 34) * key, "alt"), (bd.Pos(4, -46, 4.8) * bd.Box(56, 92, 0.7), "ghost")], view=(-35, 34))
+    return Plate([Part("key", key, 2)], [(key, "body"), (at(10, 34) * key, "body"), (bd.Pos(4, -46, 4.8) * bd.Box(56, 92, 0.7), "ghost")], view=(-35, 34))
 
 
 @item(63, "Draining soap dish", GROUP, AUX,
@@ -110,10 +110,10 @@ def jars():
     return Plate([Part("jar", jar, 3), Part("lid", lid, 3)], scene, view=(-30, 24))
 
 
-@item(66, "Weekly pill box", GROUP, TWO,
+@item(66, "Weekly pill box", GROUP, PETG,
       "Seven days, each under its own sliding lid with the day laid into it in the second colour.",
       "Slide the lids in from the front, letters up. A bump at the end clicks them shut.",
-      needs="Two colours of PLA", fits="Cells 27 x 33 x 15 mm; 224 mm long")
+      fits="Cells 27 x 33 x 15 mm; 224 mm long")
 def pill_box():
     cell, wall, deep, tall, lid_t = 27.4, 4.0, 38, 20.4, 2.6
     pitch = cell + wall
@@ -145,7 +145,7 @@ def pill_box():
     for k, (lid, ink) in enumerate(lids):
         out = -24 if k == 2 else 0
         pose = bd.Pos((k - 3) * pitch, out - 1.2, tall) * bd.Rot(0, 180, 0)
-        scene += [(pose * lid, "alt"), (pose * ink, "body")]
+        scene += [(pose * lid, "alt"), (pose * ink, "ink")]
     return Plate([Part("box", body)] + parts, scene, view=(-20, 38))
 
 
@@ -164,7 +164,7 @@ def door_hooks():
     return Plate([Part("hook", body, 2)], scene, view=(48, 20))
 
 
-@item(68, "Hanger cascade links, set of 6", GROUP, PLA_STRONG,
+@item(68, "Hanger cascade links, set of 6", GROUP, PETG_STRONG,
       "Hang one hanger below another and fit twice the clothes on a rail.",
       "Drop the ring over a hanger's hook, then hang the next one from the lower hole.", fits="Any wire, plastic or wood hanger")
 def hanger_links():
