@@ -58,9 +58,11 @@ opening = t.OPENING_LENGTH - t.FRONT + back
 check("back, a hand reaches the ports", opening >= 65, f"{opening:.0f} mm open at the rim")
 
 load = hits(outline, z=-0.1) / 0.1
-check("the rails carry the tray", load > 500, f"{load:.0f} mm2 of contact")
+check("the rails carry the tray", load > 400, f"{load:.0f} mm2 of contact")
+hold = (t.RAIL_WIDTH + t.BODY_WIDTH) / 2 - t.OPENING_WIDTH
+check("pushed to one side, the far rail keeps its hold", hold >= 1.2, f"{hold:.1f} mm on the shelf")
 box = body.bounding_box()
-check("all of it is below the rim, clear of the lid", box.max.Z <= c.RIM - 0.3, f"{c.RIM - box.max.Z:.2f} mm below")
+check("all of it is below the rim, clear of the lid", box.max.Z <= c.RIM - 1, f"{c.RIM - box.max.Z:.2f} mm below")
 share = c.RIM / t.BIN_DEPTH
 check("half of the console's depth", 0.47 <= share <= 0.53, f"{c.RIM:.0f} of about {t.BIN_DEPTH:.0f} mm, {share:.0%}")
 

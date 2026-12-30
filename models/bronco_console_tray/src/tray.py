@@ -11,11 +11,11 @@ from pathlib import Path
 import build123d as bd
 from cad import model
 
-# The console, estimated from published sizes and photographs (README.md): change these to refit.
-OPENING_WIDTH = 180.0  # wall to wall, between the two side shelves; wider further down
+# The console, from a fit check in one, photographs and published sizes (README.md): change these to refit.
+OPENING_WIDTH = 174.0  # wall to wall, between the two side shelves; wider further down
 OPENING_LENGTH = 192.0  # rear wall to front wall, at the rim
-SHELF_WIDTH = 188.0  # outer face to outer face of the shelves the rails slide on
-SHELF_DEPTH = 5.0  # rim down to the shelf
+SHELF_WIDTH = 180.8  # outer face to outer face of the shelves the rails slide on
+SHELF_DEPTH = 4.1  # front rim down to the shelf; the strip outside it is halfway up
 SHELF_SPAN = (14.0, 141.0)  # the shelves' two ends along Y: the front one stops the tray
 POCKET_WIDTH = 136.0  # the opening is this narrow behind POCKET_LENGTH
 POCKET_LENGTH = 13.0
@@ -23,18 +23,18 @@ BIN_DEPTH = 195.0  # rim to the bin's floor
 
 # The tray.
 HEIGHT = 97.0  # half of the bin's depth
-LID_GAP = 0.4  # everything stays this far below the rim, so the lid closes over it
+LID_GAP = 1.1  # everything stays this far below the rim, so the lid closes over it
 TRAVEL = 28.0  # forward until the rails meet the shelves' ends; back, it opens the way to the ports
 WALL = 3.0
 FLOOR = 4.0
 LEAN = 12.0  # the rear is this much further forward at the bottom: the console's rear wall leans in
-BODY_WIDTH = OPENING_WIDTH - 6.0
+BODY_WIDTH = OPENING_WIDTH - 2.0
 FRONT = 120.0  # leaves a plug its room in front even when the tray is all the way forward
 REAR = 2.5
 SHOULDER = POCKET_LENGTH + 4.0
 NECK_WIDTH = POCKET_WIDTH - 5.0
 RAIL_THICKNESS = SHELF_DEPTH - LID_GAP
-RAIL_WIDTH = SHELF_WIDTH - 1.5
+RAIL_WIDTH = SHELF_WIDTH - 1.8
 RAIL_SPAN = (SHOULDER + 1.0, SHELF_SPAN[1] - 0.75 - TRAVEL)
 NOTCH_TOP = 58.0  # fingers pull the tray by it, and a cable passes into the tray
 NOTCH_BOTTOM = 48.0
@@ -98,7 +98,7 @@ def _notch():
 def _rails():
     """The two side rails: they carry the tray and slide on the console's shelves."""
     solids = []
-    low, half = HEIGHT - RAIL_THICKNESS, BODY_WIDTH / 2
+    low = HEIGHT - RAIL_THICKNESS
     y0, y1 = RAIL_SPAN
     for side in (-1, 1):
         rail = bd.Pos(side * (RAIL_WIDTH / 2 - 5), (y0 + y1) / 2, 0) * bd.Rectangle(10, y1 - y0)
@@ -108,10 +108,6 @@ def _rails():
         top = rail.faces().sort_by(bd.Axis.Z)[-1].edges()
         inner = min(top, key=lambda e: abs(e.center().X))
         solids.append(bd.fillet([e for e in top if e is not inner], 0.8))
-        # The gusset under the rail sits in the gap between the body and the console's wall.
-        web = [(half - 1, low), (half + 1.6, low), (half - 1, low - 2.6)]
-        face = bd.make_face(bd.Polyline(*[(side * x, y0 + 4, z) for x, z in web], close=True))
-        solids.append(bd.extrude(face, y1 - y0 - 6, dir=(0, 1, 0)))
     return solids
 
 

@@ -14,9 +14,14 @@ forward, it still leaves a plug in the USB-C ports its room; back, it opens the 
 
 ## Where the console's numbers come from
 
-Nobody publishes the opening, so nothing here was measured on a vehicle. **Print the fit check
-first.** The constants at the top of `src/tray.py` and `src/console.py` are estimates from:
+Nobody publishes the opening. The side shelves and the width between the walls are read from
+photographs of a first fit check in a 2025 4-door: its known size scales them, to about 1 mm, and
+its 174 mm body went in with almost no play. The rest are estimates. **Print the fit check first.**
+They come from:
 
+- that fit check: 174 mm between the walls, about 181 mm between the raised strips outside the
+  shelves, the shelves about 2 mm below those strips and the front rim about 2 mm above them. Its
+  rails, 186.5 mm wide and 4.6 mm thick, rode on the strips and made the lid hard to close;
 - a tray sold for this console, 199.9 x 186.9 x 49 mm by its listing. Its photograph, corrected for
   perspective, gives 1.06 to 1.09 for length over width, where the listing's numbers give 1.07;
 - photographs of a safe sold for it, whose sizes are published: lid 4.8 x 5.9 in, interior 6.88 x
@@ -24,12 +29,12 @@ first.** The constants at the top of `src/tray.py` and `src/console.py` are esti
   interior, 78 mm below the rim. So the bin is wider there than at the rim, and shorter: the USB
   panel and the rear wall both lean in;
 - the safe standing on the bin's floor: 78 mm above it and 112 mm inside make about 195 mm of depth;
-- the photographs agree within 3 to 5 mm on the side shelves, the narrower rear and the ports.
+- the photographs agree within 3 to 5 mm on the narrower rear and the ports.
 
 | Constant | Estimate | If the fit check says otherwise |
 | --- | --- | --- |
-| `OPENING_WIDTH` | 180 | it binds or rattles from side to side |
-| `SHELF_WIDTH`, `SHELF_DEPTH` | 188, 5 | the rails miss the shelves, or stand above the rim |
+| `OPENING_WIDTH` | 174 | it binds or rattles from side to side |
+| `SHELF_WIDTH`, `SHELF_DEPTH` | 180.8, 4.1 | the rails ride on the strips, or the lid touches them (`LID_GAP`) |
 | `SHELF_SPAN`, `TRAVEL` | 14 to 141, 28 | it stops too soon, or reaches a plug |
 | `POCKET_WIDTH`, `POCKET_LENGTH`, `LEAN` | 136, 13, 12 | its rear corners touch, at the top or lower down |
 

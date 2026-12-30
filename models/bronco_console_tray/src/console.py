@@ -22,7 +22,9 @@ CABLE_BEND = 8.0  # further out before the cable has turned
 def _section(depth):
     """The bin's outline at a depth below the rim."""
     low = depth / PLATE
-    half = (t.OPENING_WIDTH + (WIDE_AT_PLATE - t.OPENING_WIDTH) * min(low, 1)) / 2
+    # As wide as at the shelves, where it was measured, down to them; wider from there.
+    widens = min(max(depth - t.SHELF_DEPTH, 0) / (PLATE - t.SHELF_DEPTH), 1)
+    half = (t.OPENING_WIDTH + (WIDE_AT_PLATE - t.OPENING_WIDTH) * widens) / 2
     neck, rear = t.POCKET_WIDTH / 2, REAR_AT_PLATE * low
     shoulder = t.POCKET_LENGTH + (SHOULDER_AT_PLATE - t.POCKET_LENGTH) * low
     points = [(-neck, rear), (neck, rear), (neck, shoulder), (half, shoulder)]
@@ -37,7 +39,7 @@ def _panel_y(depth):
 
 def space_body(depth=130.0):
     """The room inside: the bin, the shelves' recesses and the latch's slot, less the leaning panel."""
-    upper = bd.loft([_section(-1), _section(PLATE)], ruled=True)
+    upper = bd.loft([_section(-1), _section(t.SHELF_DEPTH), _section(PLATE)], ruled=True)
     lower = bd.loft([_section(PLATE), _section(depth)], ruled=True)
     side = [(200, PANEL_TOP), (_panel_y(PANEL_TOP), PANEL_TOP), (_panel_y(depth + 5), depth + 5), (200, depth + 5)]
     face = bd.make_face(bd.Polyline(*[(0, y, RIM - z) for y, z in side], close=True))
