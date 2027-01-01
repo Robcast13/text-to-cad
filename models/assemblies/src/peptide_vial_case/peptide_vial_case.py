@@ -1,11 +1,14 @@
-"""A latching case for 120 3 mL vials in two stacking inserts, with a desiccant chamber in the lid.
+"""A latching case for 120 3 mL vials in two stacking inserts, with a desiccant cartridge in the lid.
 
 Units: millimetres. Assembly frame: +Z up, the base's floor on z=0, the hinges on -X and the
 latches on +X. The vials stand in two identical lift-out inserts of 60, hex packed 6 x 10. An insert
 carries the next one on its end walls, clear of the vials: studs on its corners enter sockets under
-the one above, and the base's floor has the same four studs. It fits either way round. The lid's top
-holds the desiccant beads in six cells behind a slotted cover, which tucks under the hinge-side wall
-and snaps in at the latch side; vents through the inserts' ends carry the air down to the lower one.
+the one above, and the base's floor has the same four studs. It fits either way round. Vents through
+the inserts' ends carry the air down to the lower one.
+
+The desiccant beads are in a cartridge that comes out of the lid: pull its two tabs and it swings off
+the tongues on its hinge side. Out of the lid its slotted grille slides off along Y, to tip the old
+beads out and pour new ones in. In the lid two fins stand in the grille's way, so it cannot open there.
 A lip gasket sits in the base's rim.
 
 Cases stack too: four feet press into the base's underside and drop into sockets in the lid below.
@@ -32,7 +35,7 @@ CLEAR_H = model.param("max_vial_height", 42.0, min=36, max=60, unit="mm")
 FIT = model.param("pocket_clearance", 0.6, min=0.2, max=1.5, unit="mm")  # on the diameter
 SCREW_D = model.param("screw_diameter", 3.0, min=3, max=5, unit="mm")  # the hinge and latch screws
 POCKET_DEPTH = model.param("pocket_depth", 20.0, min=12, max=24, unit="mm")
-BEAD_DEPTH = model.param("bead_chamber_depth", 8.0, min=5, max=20, unit="mm")
+BEAD_DEPTH = model.param("bead_chamber_depth", 10.0, min=5, max=20, unit="mm")
 
 COLS, ROWS, LAYERS = 6, 10, 2   # an insert's rack, and how many inserts the case holds
 WEB = 1.6                       # plastic between two pockets at their closest
@@ -63,12 +66,19 @@ RIM_STRAIGHT = 4.5              # above it the rim flares back to the wall at 45
 RIM_Z = 66.0                    # the base's rim: low enough to reach the top insert, and to open flat
 RIM_GAP = 0.4                   # the lid's rim stands this far off it, held by the latches
 
-COVER_T = 2.4
 LID_TOP = 2.4
-COVER_FIT = 0.3
-LEDGE = 3.0                     # the cover rests on this, and on the ribs
+
+# The desiccant cartridge: a tray, and the slotted grille that slides over it in dovetail rails.
+COVER_T = 2.4                   # the grille's space; the grille is GRILLE_T of it
+GRILLE_T = 2.2
+DOVETAIL = 1.6                  # how far a rail reaches over the grille's edge, at 45 degrees
+SLIDE_FIT = 0.25
+COVER_FIT = 0.3                 # between the cartridge and the lid, at the hinge side and behind it
+SWING_FIT = 0.9                 # and at the latch side, whose corner swings out past the lid's wall
+TRAY_FLOOR, TRAY_WALL, TRAY_SILL = 1.2, 2.0, 3.2              # the sill is the end the grille slides over
 RIB = 1.6
-BEAD_SLOT = (1.6, 16.0)         # narrower than the smallest bead, 2 mm
+BEAD_SLOT = (1.6, 14.0)         # narrower than the smallest bead, 2 mm
+PULL = (3.0, 14.0, 7.0)         # a pull tab's thickness, width and drop below the grille
 
 LUG_R = 4.5
 LUG_W, MID_W, SIDE_GAP = 4.5, 12.4, 0.4
@@ -80,15 +90,16 @@ LATCH_DROP = 13.5               # from the latch's pivot to its catch
 OVER_CENTER = 0.5               # the catch stands outboard of the pivot, so tension holds it shut
 DETENT = 0.35
 
-SNAP_Y, SNAP_L, SNAP_STRIP = 58.0, 50.0, 2.4
+SNAP_Y, SNAP_L, SNAP_STRIP, SNAP_GAP = 50.0, 50.0, 1.2, 1.6   # a strip of the tray's wall, free to flex
 TONGUES_Y, TONGUE_W = (-62.0, 0.0, 62.0), 20.0
 
 # A foot: a peg pressed in the base, and a nose that drops in the socket of the lid below.
 PEG_D, PEG_L, PEG_HOLE = 5.0, 5.5, 5.05
 NOSE_D, NOSE_STRAIGHT, NOSE_CONE = 11.0, 1.6, 2.6
 SOCKET_FIT = 0.3
+BOSS_R = NOSE_D / 2 + SOCKET_FIT + 1.8      # around each socket, inside the lid
 
-CELLS = (2, 3)                  # the bead chamber's cells, across and along
+CELLS = (2, 3)                  # the tray's cells, across and along
 
 # Derived.
 POCKET_D = VIAL_D + FIT
@@ -102,9 +113,15 @@ POST_Y = HY - INSERT_FIT - POST_INSET
 INSERT_H = INSERT_FLOOR + CLEAR_H + HEADROOM                      # from one insert's floor to the next
 RIM = LAND_IN + GROOVE_W + LAND_OUT                               # the rim's width outside the cavity
 LID_RIM_Z = RIM_Z + RIM_GAP
-COVER_Z = FLOOR + LAYERS * INSERT_H + STUD_H + 0.5                # the cover's face over the top insert
-SEAT_Z = COVER_Z + COVER_T                                        # its other face, on the ledge
-TOP_Z = SEAT_Z + BEAD_DEPTH + LID_TOP
+COVER_Z = FLOOR + LAYERS * INSERT_H + STUD_H + 0.5                # the grille's face over the top insert
+SEAT_Z = COVER_Z + COVER_T                                        # the beads' level, under the grille
+BACK_Z = SEAT_Z + BEAD_DEPTH + TRAY_FLOOR                         # the cartridge's back, which it prints on
+TOP_Z = BACK_Z + COVER_FIT + LID_TOP
+TRAY_X = (-HX + COVER_FIT, HX - SWING_FIT)                        # the cartridge's sides: it fills the lid
+TRAY_Y = POST_Y - BOSS_R - 0.6                                    # across, and ends short of the sockets
+# The space for beads. On the latch side a wall, a gap and the snaps' strip stand outside it.
+BEADS_X = (TRAY_X[0] + TRAY_WALL, TRAY_X[1] - SNAP_STRIP - SNAP_GAP - RIB)
+BEADS_Y = (-TRAY_Y + TRAY_WALL, TRAY_Y - TRAY_SILL)
 PIVOT_X = HX + RIM + LUG_R + 0.5
 HINGE_Z = RIM_Z + RIM_GAP / 2
 PIVOT_Z = LID_RIM_Z + LUG_R + 1.1
@@ -271,37 +288,30 @@ def insert_body():
     return body - cuts
 
 
-def tongue_outline(grow=0.0):
-    """The cover's tongue as (out from the cover's edge, in from the seat): 45 degrees on the face
-    that holds it, so the slot it sits in prints without support. `grow` is the slot's clearance."""
-    reach, tip = 1.6, 0.9
+def edge_outline(reach, tip, grow):
+    """A ridge on the tray's side as (out from the side, up from the seat), 45 degrees on both faces
+    so that it, and the slot it sits in, print without support. `grow` is the slot's clearance."""
     out = reach + grow
-    slope = reach + tip + grow * math.sqrt(2)
-    return [(-1.0, 0.0), (out, 0.0), (out, slope - out), (0.0, slope), (-1.0, slope)]
+    half = tip / 2 + reach + grow * math.sqrt(2)
+    return [(-0.6, -half), (0.0, -half), (out, out - half), (out, half - out), (0.0, half), (-0.6, half)]
 
 
-def snap_outline(grow=0.0):
-    """The snap's bump, the same way: a lead-in on the seat's side, 45 degrees on the other."""
-    reach = 1.2 + grow
-    slope = 2.3 + grow * math.sqrt(2)
-    foot = [(reach, 0.0)] if grow else [(reach - 0.8, 0.0), (reach, 0.8)]
-    return [(-0.5, 0.0), *foot, (reach, slope - reach), (0.0, slope), (-0.5, slope)]
+def tongues(grow=0.0, side=0.0):
+    """On the hinge side, which the cartridge swings about."""
+    outline = [(TRAY_X[0] - out, SEAT_Z + up) for out, up in edge_outline(1.6, 0.9, grow)]
+    return [prism(outline, y - TONGUE_W / 2 - side, y + TONGUE_W / 2 + side) for y in TONGUES_Y]
 
 
-def on_cover_edge(side, outline):
-    edge = HX - COVER_FIT
-    return [(side * (edge + out), SEAT_Z - up) for out, up in outline]
+def snaps(grow=0.0, side=0.0):
+    """On the latch side, in the middle of each strip: 0.9 mm into the lid's wall."""
+    outline = [(TRAY_X[1] + out, SEAT_Z + up) for out, up in edge_outline(SWING_FIT + 0.9, 0.6, grow)]
+    return [prism(outline, y - 8 - side, y + 8 + side) for y in (-SNAP_Y, SNAP_Y)]
 
 
-def cells(half, count):
-    """One side's bead cells as (centre, width): `count` of them, a rib apart."""
-    width = (2 * (half - LEDGE) - (count - 1) * RIB) / count
-    return [((i - (count - 1) / 2) * (width + RIB), width) for i in range(count)]
-
-
-def rib_lines(half, count):
-    """Where the ribs between them stand."""
-    return [centre + (width + RIB) / 2 for centre, width in cells(half, count)[:-1]]
+def cells(low, high, count):
+    """The bead cells between low and high as (centre, width): `count` of them, a rib apart."""
+    width = (high - low - (count - 1) * RIB) / count
+    return [(low + width / 2 + i * (width + RIB), width) for i in range(count)]
 
 
 def lid_closed():
@@ -313,22 +323,19 @@ def lid_closed():
         body += lug(-1, PIVOT_X, HINGE_Z, LID_RIM_Z, 1, y - MID_W / 2, y + MID_W / 2)
         for y0, y1 in outer_lugs(y):
             body += lug(1, PIVOT_X, PIVOT_Z, PIVOT_Z - LUG_R, 1, y0, y1)
-    body -= slab(0, LID_RIM_Z - 1, SEAT_Z)
-
-    beads = slab(-LEDGE, SEAT_Z - 1, SEAT_Z + BEAD_DEPTH)
-    mid = SEAT_Z + BEAD_DEPTH / 2
-    beads -= [bd.Pos(x, 0, mid) * bd.Box(RIB, 2 * HY, BEAD_DEPTH + 4) for x in rib_lines(HX, CELLS[0])]
-    beads -= [bd.Pos(0, y, mid) * bd.Box(2 * HX, RIB, BEAD_DEPTH + 4) for y in rib_lines(HY, CELLS[1])]
-    # Each socket stands in a boss of its own, so it never opens into the beads.
+    hollow = slab(0, LID_RIM_Z - 1, BACK_Z + COVER_FIT)
+    # Each socket stands in a boss of its own, past the cartridge's ends.
     deep = NOSE_STRAIGHT + NOSE_CONE + 0.7 + 1.6
-    beads -= [bd.Pos(x, y, TOP_Z - deep) * up_cylinder(NOSE_D / 2 + SOCKET_FIT + 1.8, deep) for x, y in post_centres()]
-    body -= beads
+    hollow -= [bd.Pos(x, y, TOP_Z - deep) * up_cylinder(BOSS_R, deep) for x, y in post_centres()]
+    # The fins that keep the grille shut.
+    fin_y = (TRAY_Y + 0.4, HY + 1)
+    fin_z = (COVER_Z + 0.3, TOP_Z)
+    hollow -= [bd.Pos(x, sum(fin_y) / 2, sum(fin_z) / 2) * bd.Box(2.0, fin_y[1] - fin_y[0], fin_z[1] - fin_z[0])
+               for x in (-30, 30)]
+    body -= hollow
     body -= [bd.Pos(x, y, TOP_Z) * socket() for x, y in post_centres()]
 
-    side = 0.3
-    cuts = [prism(on_cover_edge(-1, tongue_outline(0.3)), y - TONGUE_W / 2 - side, y + TONGUE_W / 2 + side)
-            for y in TONGUES_Y]
-    cuts += [prism(on_cover_edge(1, snap_outline(0.25)), y - 8 - side, y + 8 + side) for y in (-SNAP_Y, SNAP_Y)]
+    cuts = tongues(0.3, side=0.3) + snaps(0.25, side=0.3)
     for y in (-HARDWARE_Y, HARDWARE_Y):
         cuts.append(rod(-PIVOT_X, HINGE_Z, HOLE_MID / 2, y - STACK, y + STACK))
         cuts.append(rod(PIVOT_X, PIVOT_Z, HOLE_LUG / 2, y - STACK, y + STACK))
@@ -341,29 +348,73 @@ def pull_tab_rows():
     return [(r - (ROWS - 1) / 2) * ROW_PITCH for r in (short[1], short[-1])]
 
 
-def cover_closed():
-    """The desiccant cover where it stands in the closed lid."""
-    hx, hy = HX - COVER_FIT, HY - COVER_FIT
-    plate = bd.Pos(0, 0, COVER_Z) * bd.extrude(bd.RectangleRounded(2 * hx, 2 * hy, CORNER - COVER_FIT), COVER_T)
-    for y in TONGUES_Y:
-        plate += prism(on_cover_edge(-1, tongue_outline()), y - TONGUE_W / 2, y + TONGUE_W / 2)
-    for y in (-SNAP_Y, SNAP_Y):
-        plate += prism(on_cover_edge(1, snap_outline()), y - 8, y + 8)
-    tab_x = HX - 7.0
-    for y in pull_tab_rows():
-        plate += bd.Pos(tab_x, y, COVER_Z - 3.5) * bd.Box(3.0, 12.0, 7.5)
+def box(x, y, z):
+    """A box from its (low, high) along each axis."""
+    size = [b - a for a, b in (x, y, z)]
+    return bd.Pos(*[(a + b) / 2 for a, b in (x, y, z)]) * bd.Box(*size)
 
+
+def dovetail(grow):
+    """The space the grille slides in: under the rails, and out through the +Y end. The grille itself
+    is the same outline at no clearance."""
+    (x0, x1), y0 = BEADS_X, BEADS_Y[0]
+    fit = SLIDE_FIT - grow
+    narrow = bd.Pos(0, 0, COVER_Z) * bd.make_face(bd.Polyline(
+        (x0 + fit + DOVETAIL, y0 + fit + DOVETAIL), (x1 - fit - DOVETAIL, y0 + fit + DOVETAIL),
+        (x1 - fit - DOVETAIL, TRAY_Y + grow), (x0 + fit + DOVETAIL, TRAY_Y + grow), close=True))
+    wide = bd.Pos(0, 0, COVER_Z + DOVETAIL) * bd.make_face(bd.Polyline(
+        (x0 + fit, y0 + fit), (x1 - fit, y0 + fit), (x1 - fit, TRAY_Y + grow), (x0 + fit, TRAY_Y + grow), close=True))
+    top = COVER_T if grow else GRILLE_T
+    return (bd.loft([narrow, wide], ruled=True)
+            + box((x0 + fit, x1 - fit), (y0 + fit, TRAY_Y + grow), (COVER_Z + DOVETAIL, COVER_Z + top)))
+
+
+def detents(grow=0.0):
+    """Two ridges on the tray's sill that the grille clicks over."""
+    middle, sill, up = sum(BEADS_X) / 2, TRAY_Y - TRAY_SILL / 2 - 0.2, 0.8 + grow
+    outline = [(sill - up, SEAT_Z), (sill + up, SEAT_Z), (sill, SEAT_Z - up)]
+    face = bd.make_face(bd.Polyline(*[(0, y, z) for y, z in outline], close=True))
+    half = 5 + grow
+    return [bd.Pos(middle + x - half, 0, 0) * bd.extrude(face, 2 * half, dir=(1, 0, 0)) for x in (-40, 40)]
+
+
+def tray_closed():
+    """The cartridge's tray where it stands in the closed lid, its open side down."""
+    outline = bd.RectangleRounded(TRAY_X[1] - TRAY_X[0], 2 * TRAY_Y, 3.0)
+    body = bd.Pos(sum(TRAY_X) / 2, 0, COVER_Z) * bd.extrude(outline, BACK_Z - COVER_Z)
+    body += tongues() + snaps()
+    thick, wide, drop = PULL
+    wall = BEADS_X[1] + RIB
+    body += [box((wall - thick, wall), (y - wide / 2, y + wide / 2), (COVER_Z - drop, COVER_Z + 1)) for y in pull_tab_rows()]
+    body -= [box((cx - wx / 2, cx + wx / 2), (cy - wy / 2, cy + wy / 2), (SEAT_Z - 0.01, SEAT_Z + BEAD_DEPTH))
+             for cx, wx in cells(*BEADS_X, CELLS[0]) for cy, wy in cells(*BEADS_Y, CELLS[1])]
+    body -= dovetail(SLIDE_FIT)
+    body += detents()
+    # What frees each snap's strip to flex: a gap behind it, through the tray's back.
+    gap = (TRAY_X[1] - SNAP_STRIP - SNAP_GAP, TRAY_X[1] - SNAP_STRIP)
+    body -= [box(gap, (y - SNAP_L / 2, y + SNAP_L / 2), (COVER_Z - 1, BACK_Z + 1)) for y in (-SNAP_Y, SNAP_Y)]
+    return body
+
+
+def grille_closed():
+    """The cartridge's grille, shut."""
+    plate = dovetail(0.0)
+    middle = sum(BEADS_X) / 2
+    inner_z = COVER_Z + GRILLE_T
+    # A bar to pull it open by, and a lead on its front edge to start it over the detents.
+    plate += box((middle - 25, middle + 25), (TRAY_Y - 3, TRAY_Y), (COVER_Z - 1.6, COVER_Z + 1))
+    front = [e for e in plate.edges().filter_by(bd.Axis.X)
+             if abs(e.center().Z - inner_z) < 1e-4 and e.center().Y < 0]
+    assert len(front) == 1
+    plate = plate.chamfer(0.5, None, front)
+    plate -= detents(0.2)
     width, length = BEAD_SLOT
-    mid = COVER_Z + COVER_T / 2
-    slot = bd.extrude(bd.SlotOverall(length, width, rotation=90), COVER_T + 2, both=True)
+    slot = bd.Pos(0, 0, COVER_Z) * bd.extrude(bd.SlotOverall(length, width, rotation=90), COVER_T + 2, both=True)
     plate -= [
-        bd.Pos(cx + (i - (across - 1) / 2) * 7.0, cy + j * 20.0, mid) * slot
-        for cx, wx in cells(HX, CELLS[0]) for cy, _ in cells(HY, CELLS[1])
-        for across in (int((wx - 14) / 7) + 1,) for i in range(across) for j in (-1, 0, 1)
+        bd.Pos(cx + (i - (across - 1) / 2) * 5.0, cy + j * 17.0, 0) * slot
+        for cx, wx in cells(*BEADS_X, CELLS[0]) for cy, _ in cells(*BEADS_Y, CELLS[1])
+        for across in (int((wx - 9) / 5) + 1,) for i in range(across) for j in (-1, 0, 1)
     ]
-    # The slot that frees each snap's strip to flex.
-    flex = bd.extrude(bd.SlotOverall(SNAP_L, 1.6, rotation=90), COVER_T + 2, both=True)
-    plate -= [bd.Pos(hx - SNAP_STRIP - 0.8, y, mid) * flex for y in (-SNAP_Y, SNAP_Y)]
     return plate
 
 
@@ -440,8 +491,12 @@ def flip_to_bed():
     return bd.Pos(0, 0, TOP_Z) * bd.Rot(180, 0, 0)
 
 
-def cover_to_bed():
-    return bd.Pos(0, 0, SEAT_Z) * bd.Rot(180, 0, 0)
+def tray_to_bed():
+    return bd.Pos(0, 0, BACK_Z) * bd.Rot(180, 0, 0)
+
+
+def grille_to_bed():
+    return bd.Pos(0, 0, COVER_Z + GRILLE_T) * bd.Rot(180, 0, 0)
 
 
 def clasp_to_bed():
@@ -477,10 +532,17 @@ def lid():
 
 
 @model
-def desiccant_cover():
-    body = cover_to_bed() * cover_closed()
+def desiccant_tray():
+    body = tray_to_bed() * tray_closed()
     assert len(body.solids()) == 1
-    return finish(body, "desiccant_cover", ACCENT, petg())
+    return finish(body, "desiccant_tray", SHELL, petg())
+
+
+@model
+def desiccant_grille():
+    body = grille_to_bed() * grille_closed()
+    assert len(body.solids()) == 1
+    return finish(body, "desiccant_grille", ACCENT, petg())
 
 
 @model
@@ -538,7 +600,8 @@ def placed(handle, location, label):
 def case_parts():
     bottom = placed(base(), bd.Location(), "base")
     top = placed(lid(), flip_to_bed().inverse(), "lid")
-    cover = placed(desiccant_cover(), cover_to_bed().inverse(), "desiccant_cover")
+    tray = placed(desiccant_tray(), tray_to_bed().inverse(), "desiccant_tray")
+    grille = placed(desiccant_grille(), grille_to_bed().inverse(), "desiccant_grille")
     seal = placed(gasket(), gasket_to_bed().inverse(), "gasket")
     one_screw, one_clasp, one_insert = screw(), clasp(), insert()
 
@@ -551,8 +614,9 @@ def case_parts():
         """`part` moves with the lid."""
         bd.RigidJoint(name, top, bd.Location()).connect_to(bd.RigidJoint(name, part, bd.Location()))
 
-    ride(cover, "cover_seat")
-    parts = [bottom, top, cover, seal]
+    ride(tray, "tray_seat")
+    ride(grille, "grille_seat")
+    parts = [bottom, top, tray, grille, seal]
     parts += [placed(one_insert, bd.Pos(0, 0, FLOOR + i * INSERT_H), f"insert_{i + 1}") for i in range(LAYERS)]
     one_foot = foot()
     for i, (x, y) in enumerate(post_centres()):
