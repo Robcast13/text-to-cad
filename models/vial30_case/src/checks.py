@@ -53,7 +53,7 @@ def fit():
     say(len(items) == 10, f"{len(items)} vials")
     hits = [(a.label, b.label) for a, b in itertools.combinations(items, 2) if vol(a, b) > EPS]
     say(not hits, f"vials clear of each other {hits}")
-    for name, part in (("base", base), ("lid", lid), ("tray", tray), ("foam, pressed 1 mm", v.foam(v.PRESS))):
+    for name, part in (("base", base), ("lid", lid), ("tray", tray), (f"foam, pressed {v.PRESS} mm", v.foam(v.PRESS))):
         hits = [(i.label, round(vol(i, part), 2)) for i in items if vol(i, part) > EPS]
         say(not hits, f"vials clear of the {name}, lid closed {hits}")
     say(vol(base, lid) < EPS and vol(base, tray) < EPS, "lid and tray clear of the base")
@@ -61,6 +61,11 @@ def fit():
     say(not miss, f"the foam strips press on every vial {miss}")
     gap = v.PITCH / 2 - v.STRIP[1] / 2 - 7 - v.VENT_W / 2
     say(gap >= 0.3, f"vents run between the foam strips, {gap:.1f} mm from them")
+    clear = v.ID / 2 - v.TRAY_GAP - v.TAB_IN - max(abs(v.POS[0][1]), abs(v.POS[-1][1])) - v.STRIP[1] / 2
+    say(clear >= 0.2, f"foam strips end {clear:.2f} mm short of the snap tabs, so glue cannot stiffen them")
+    # vials that differ: from 0.5 mm into the foam to two thirds of its thickness
+    tall, short = v.V30_H - v.PRESS + v.FOAM_T * 2 / 3, v.V30_H - v.PRESS + 0.5
+    say(tall >= v.V30_H + 0.99 and short <= v.V30_H - 0.49, f"vials from {short:.1f} to {tall:.1f} mm are held, the foam at most two thirds flat")
     d = v.V30_D + v.POCKET_CLEAR
     w = min(math.dist(p, q) for p, q in itertools.combinations(v.POS, 2)) - d
     say(w >= 1.6, f"wall between pockets {w:.2f} mm")
@@ -109,6 +114,19 @@ def lid_():
             m = r * m
             hits += [(a, n, k, round(vol(m, s), 2)) for k, s in still if vol(m, s) > EPS]
     say(not hits, f"lid swings 0-110 deg ({len(steps)} steps) with everything inside, clear {hits[:6]}")
+    # the front row leaning as far as the pockets let it, 1.5 mm taller than planned
+    c = v.POCKET_CLEAR / 2
+    for way in (1, -1):
+        row = [bd.Pos(x, y - way * c, v.FLOOR + 0.3) * bd.Rot(-way * math.degrees(math.atan(2 * c / v.DECK_H)), 0, 0)
+               * bd.Cylinder(v.V30_D / 2, v.V30_H + 1.2, align=v.MIN_Z) for x, y in (v.POS[5], v.POS[7], v.POS[2])]
+        hits = [(a, round(vol(v.lid_swing(a, v.D) * m, q), 2)) for a in (0, 2, 4, 8, 12, 18, 26, 36)
+                for m in (lid, tray) for q in row if vol(v.lid_swing(a, v.D) * m, q) > EPS]
+        say(not hits, f"lid and tray swing past vials that lean {'back' if way > 0 else 'forward'} and stand 1.5 mm taller {hits[:4]}")
+    full = bd.Compound([tray] + list(v.foam(0).solids()))
+    r = v.lid_swing(v.OPEN_MAX, v.D)
+    hits = [(d, s.label) for d in (4, 8, 12, 16, 20, 25, 30, 40) for s in v.contents()
+            if vol(r * bd.Pos(0, 0, -d) * full, s) > EPS]
+    say(not hits, f"with the lid open, the tray pulls out over the standing vials {hits[:4]}")
     a = 110
     while a < 270 and vol(v.lid_swing(a, v.D) * lid, base) < EPS:
         a += 5
@@ -185,7 +203,7 @@ def faults():
     """The checks above must see a fault planted in each kind of thing they pass."""
     vial = v.contents()[0]
     say(vol(bd.Pos(0.5, 0, 0) * vial, base) > EPS, "planted: a vial 0.5 mm off its pocket is caught")
-    say(vol(bd.Pos(0, 0, 3) * vial, tray) > EPS, "planted: a vial 3 mm too tall is caught")
+    say(vol(bd.Pos(0, 0, 4) * vial, tray) > EPS, "planted: a vial 4 mm too tall is caught")
     say(vol(v.lid_swing(-1, v.D) * lid, base) > EPS, "planted: the lid pressed 1 deg past closed is caught")
     say(vol(v.lid_swing(1, v.D) * catch_screws()[0], v.place_latch(latch, 1, 0, v.D)) > 20, "planted: opening with the latches shut is caught")
 

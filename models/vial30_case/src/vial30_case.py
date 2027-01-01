@@ -17,7 +17,7 @@ GEL_H = 7.0                 # clear height in the tray for flat desiccant packet
 # --- Fits ---
 POCKET_CLEAR = 0.6
 PITCH = 29.2                # leaves 1.8 mm of wall between pockets
-FOAM_T, PRESS = 2.0, 1.0    # foam strips under the tray, and how far the vials stand into them
+FOAM_T, PRESS = 3.0, 1.0    # foam strips under the tray, and how far the vials stand into them
 DECK_H = 30.0               # depth of the pockets
 SIDE, BACK, FRONT = 0.9, 0.9, 1.8   # pocket to inside wall; the front is what the lid swings past
 # --- Body ---
@@ -33,7 +33,7 @@ TONGUE_IN, TONGUE_T, TONGUE_H, TONGUE_GAP = 2.0, 1.8, 2.5, 0.3  # tongue: from t
 # --- Desiccant tray ---
 TRAY_GAP, TRAY_T = 0.3, 1.6         # to the lid's walls; floor and wall thickness
 TAB_W, TAB_T, TAB_X = 10.0, 1.0, 38.0       # snap tabs, two in each long wall, at +- TAB_X
-TAB_IN = 9.0                # how far their side cuts run in through the floor, which lets them flex
+TAB_IN = 8.0                # how far their side cuts run in through the floor, which lets them flex
 SNAP = 0.4                  # how far each tab bends in on its way past the lid's wall
 GRIP_W, GRIP_IN, GRIP_LIP = 24.0, 15.0, 4.0 # finger notch in each end; the floor overhangs it as a lip
 VENT_W, VENT_L = 1.8, 11.0
