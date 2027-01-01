@@ -53,6 +53,9 @@ PLATES = {
         ("arm and wedge, blue", [("panel_arm", BLUE, 128, 100), ("wedge", BLUE, 128, 185)]),
         ("panel, clear", [("panel", CLEAR, 128, 128)]),
     ],
+    "mount": [  # the panel's arm and wedge alone, for a panel already printed
+        ("arm and wedge, clear", [("panel_arm", CLEAR, 128, 100), ("wedge", CLEAR, 128, 185)]),
+    ],
     "clamps": [
         ("small parts, blue", [("nut", BLUE, 100, 100), ("nut", BLUE, 156, 100), ("thumbscrew", BLUE, 100, 156), ("thumbscrew", BLUE, 156, 156)]),
         ("brackets, clear", [("clamp", CLEAR, 128, 67), ("clamp", CLEAR, 128, 189)]),
