@@ -56,7 +56,7 @@ SOCKET_D, SOCKET_L = 9.2, 5.2   # under each post: straight, then closed by a 45
 
 FLOOR = 2.4
 WALL = 3.0
-EDGE = 1.5                      # chamfer on the outside bottom and top edges
+EDGE = 2.5                      # chamfer on the outside bottom and top edges
 CORNER = 8.0                    # the cavity's corner radius; every outline is offset from it
 
 # The rim: cavity wall, inner land, gasket groove, outer land.
@@ -67,6 +67,8 @@ RIM_Z = 66.0                    # the base's rim: low enough to reach the top in
 RIM_GAP = 0.4                   # the lid's rim stands this far off it, held by the latches
 
 LID_TOP = 2.4
+GRIP_W, GRIP_OUT, GRIP_T = 44.0, 7.0, 2.5     # the lip that opens the lid, out past the rim between the latches
+LABEL = (69.0, 28.0, 0.6)       # a recess in the base's front for a 2 5/8 x 1 inch label
 
 # The desiccant cartridge: a tray, and the slotted grille that slides over it in dovetail rails.
 COVER_T = 2.4                   # the grille's space; the grille is GRILLE_T of it
@@ -79,6 +81,7 @@ TRAY_FLOOR, TRAY_WALL, TRAY_SILL = 1.2, 2.0, 3.2              # the sill is the 
 RIB = 1.6
 BEAD_SLOT = (1.6, 14.0)         # narrower than the smallest bead, 2 mm
 PULL = (3.0, 14.0, 7.0)         # a pull tab's thickness, width and drop below the grille
+PULL_LIP = 1.2                  # the lip on its end, for a fingertip
 
 LUG_R = 4.5
 LUG_W, MID_W, SIDE_GAP = 4.5, 12.4, 0.4
@@ -151,6 +154,12 @@ def prism(points, y0, y1):
     """An outline of (x, z) points, run from y0 to y1."""
     face = bd.make_face(bd.Polyline(*[(x, 0, z) for x, z in points], close=True))
     return bd.Pos(0, y0, 0) * bd.extrude(face, y1 - y0, dir=(0, 1, 0))
+
+
+def box(x, y, z):
+    """A box from its (low, high) along each axis."""
+    size = [b - a for a, b in (x, y, z)]
+    return bd.Pos(*[(a + b) / 2 for a, b in (x, y, z)]) * bd.Box(*size)
 
 
 def rod(x, z, radius, y0, y1):
@@ -233,6 +242,10 @@ def base_body():
     # The cavity and the groove stop at the rim; the hinge lugs stand above it, outside both.
     body -= slab(0, FLOOR, RIM_Z + 1)
     body -= groove
+    front, (wide, tall, deep) = HX + WALL, LABEL
+    low, high = EDGE + 8, EDGE + 8 + tall       # its top edge slopes, so nothing overhangs
+    body -= prism([(front - deep, low), (front + 1, low), (front + 1, high + deep + 1), (front - deep, high)],
+                  -wide / 2, wide / 2)
     for x, y in post_centres():
         body += bd.Pos(x, y, FLOOR - 0.5) * stud(BOSS_H + 0.5)
     holes = []
@@ -323,6 +336,12 @@ def lid_closed():
         body += lug(-1, PIVOT_X, HINGE_Z, LID_RIM_Z, 1, y - MID_W / 2, y + MID_W / 2)
         for y0, y1 in outer_lugs(y):
             body += lug(1, PIVOT_X, PIVOT_Z, PIVOT_Z - LUG_R, 1, y0, y1)
+    # The lip a finger opens the lid by. Its upper face leans back to the wall at 45 degrees.
+    wall, out, level = HX + WALL - 0.5, HX + RIM + GRIP_OUT, LID_RIM_Z + GRIP_T
+    grip = prism([(wall, LID_RIM_Z), (out, LID_RIM_Z), (out, level), (wall, level + out - wall)], -GRIP_W / 2, GRIP_W / 2)
+    ends = [e for e in grip.edges().filter_by(bd.Axis.Z) if e.center().X > out - 1e-4]
+    assert len(ends) == 2
+    body += grip.chamfer(2.0, None, ends)
     hollow = slab(0, LID_RIM_Z - 1, BACK_Z + COVER_FIT)
     # Each socket stands in a boss of its own, past the cartridge's ends.
     deep = NOSE_STRAIGHT + NOSE_CONE + 0.7 + 1.6
@@ -346,12 +365,6 @@ def pull_tab_rows():
     """The rows that end short at the latch side, where a tab has room between the vials."""
     short = [r for r in range(ROWS) if not r % 2]
     return [(r - (ROWS - 1) / 2) * ROW_PITCH for r in (short[1], short[-1])]
-
-
-def box(x, y, z):
-    """A box from its (low, high) along each axis."""
-    size = [b - a for a, b in (x, y, z)]
-    return bd.Pos(*[(a + b) / 2 for a, b in (x, y, z)]) * bd.Box(*size)
 
 
 def dovetail(grow):
@@ -385,7 +398,11 @@ def tray_closed():
     body += tongues() + snaps()
     thick, wide, drop = PULL
     wall = BEADS_X[1] + RIB
-    body += [box((wall - thick, wall), (y - wide / 2, y + wide / 2), (COVER_Z - drop, COVER_Z + 1)) for y in pull_tab_rows()]
+    for y in pull_tab_rows():
+        body += box((wall - thick, wall), (y - wide / 2, y + wide / 2), (COVER_Z - drop, COVER_Z + 1))
+        near, low = wall - thick, COVER_Z - drop
+        body += prism([(near + 1, low), (near - PULL_LIP, low), (near - PULL_LIP, low + 0.8),
+                       (near, low + 0.8 + PULL_LIP), (near + 1, low + 0.8 + PULL_LIP)], y - wide / 2, y + wide / 2)
     body -= [box((cx - wx / 2, cx + wx / 2), (cy - wy / 2, cy + wy / 2), (SEAT_Z - 0.01, SEAT_Z + BEAD_DEPTH))
              for cx, wx in cells(*BEADS_X, CELLS[0]) for cy, wy in cells(*BEADS_Y, CELLS[1])]
     body -= dovetail(SLIDE_FIT)
