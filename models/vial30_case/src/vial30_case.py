@@ -1,8 +1,8 @@
-"""Case for ten 30 ml vials standing in two rows of five, with a desiccant tray that snaps into the
-lid and pulls out by hand. Shell, hinges and latches are those of ../rugged_case: six M3 x 30 socket
+"""Case for ten 30 ml vials standing in two rows of five, with a box for loose desiccant beads that
+snaps into the lid and pulls out by hand. Shell, hinges and latches are those of ../rugged_case: six M3 x 30 socket
 cap screws, a pin in each of two hinges, and a pivot and a catch for each of two latches. FDM.
 
-Print `base` open side up, `lid_print` top face down, `tray` floor down, `latch` on its side (twice).
+Print `base` open side up, `lid_print` top face down, `tray` floor down, `tray_cover` wide face down, `latch` on its side (twice).
 """
 import math
 
@@ -13,7 +13,7 @@ from cad import model
 # --- Contents ---
 V30_D, V30_H = 26.8, 60.5   # by the printed gauge and the tape; cap on
 COLS, ROWS = 5, 2
-GEL_H = 7.0                 # clear height in the tray for flat desiccant packets
+GEL_H = 7.0                 # height over the tray's floor, for the beads and the cover on them
 # --- Fits ---
 POCKET_CLEAR = 0.6
 PITCH = 29.2                # leaves 1.8 mm of wall between pockets
@@ -36,7 +36,14 @@ TAB_W, TAB_T, TAB_X = 10.0, 1.0, 38.0       # snap tabs, two in each long wall, 
 TAB_IN = 8.0                # how far their side cuts run in through the floor, which lets them flex
 SNAP = 0.4                  # how far each tab bends in on its way past the lid's wall
 GRIP_W, GRIP_IN, GRIP_LIP = 24.0, 15.0, 4.0 # finger notch in each end; the floor overhangs it as a lip
-VENT_W, VENT_L = 1.8, 11.0
+VENT_W, VENT_L, VENT_DY = 1.0, 11.0, 2.4    # slots narrower than the beads; rows this far apart
+VENT_ROWS = (-3, -2, -1, 0, 1, 2, 3)
+# the bead box in the tray, and its cover: a dovetail that slides out at the +X end
+BOX_Y, BOX_SHELF, BOX_WALL = 18.2, 1.6, 1.3 # half width inside, ledge under the cover, wall beside the groove
+COVER_T, COVER_EDGE, COVER_GAP = 1.6, 0.5, 0.2      # thickness, upright part of the edge, play each side
+CLICK = 0.25                # how far each prong of the cover bends in before it clicks home
+CLICK_X, CLICK_R = 68.0, 3.0
+PRONG_Y = 15.6              # inner edge of the prongs: slim enough to bend by thumb
 # --- Screws: M3 x 30 socket cap ---
 SCREW_L, SCREW_D, HEAD_D, HEAD_H = 30.0, 3.0, 5.5, 3.0
 CLEAR_D, THREAD_D = 3.4, 2.8
@@ -314,12 +321,62 @@ def tray_body():
             t -= bd.Pos(x + e * (TAB_W / 2 + 0.5), y, TRAY_Z - 1) * bd.Box(1, 2 * TAB_IN, 60, align=MIN_Z)
         t -= bd.Pos(x, y - side * (TAB_T + 1), TRAY_Z + TRAY_T) * bd.Box(TAB_W, 2, 60, align=MIN_Z)
         t += ridge(x, side, SNAP, 2 * SNAP + 0.6, TAB_W - 2)
+    # the bead box: walls across the tray, a ledge and a dovetail groove for the cover
+    x1, top = w / 2 - GRIP_IN, TRAY_Z + h
+    ins = rbox(w - 1, d - 1, h - 0.5, r - 0.5, TRAY_Z + 0.5)
+    rail = BOX_Y + BOX_SHELF + BOX_WALL
+    box = span(-x1, x1, -rail, rail, TRAY_Z + 0.5, top)
+    for s in (1, -1):
+        box += span(x1 - 1, w / 2, s * BOX_Y, s * rail, TRAY_Z + 0.5, top)
+        box += span(CLICK_X - 5, w / 2, s * BOX_Y, s * (rail + 1.2), TRAY_Z + 0.5, top)
+    box -= span(-x1 + 2 * TRAY_T, x1 - TRAY_T, -BOX_Y, BOX_Y, TRAY_Z + TRAY_T, top + 1)
+    t += box & ins
+    t -= dovetail(BOX_Y + BOX_SHELF, -x1 + TRAY_T, w, COVER_Z, 4)
+    for s in (1, -1):
+        t -= click(s, COVER_GAP + CLICK + 0.1, CLICK_R + 0.3, 4)
     mid = (POS[0][1] + POS[-1][1]) / 2
-    for y in (mid - 7, mid - 3.5, mid, mid + 3.5, mid + 7):     # vents between the rows, clear of the foam strips
+    for y in (mid + k * VENT_DY for k in VENT_ROWS):    # vents between the rows, clear of the foam strips
         for i in range(-3, 4):
             t -= bd.Pos(i * (VENT_L + 4), y, TRAY_Z - 1) * bd.extrude(bd.SlotOverall(VENT_L, VENT_W), TRAY_T + 2)
     t.label, t.color = "tray", "#d9dde1"
     return t
+
+
+COVER_Z = TRAY_Z + TRAY_T + GEL_H - 0.2 - COVER_T - 0.1     # underside of the cover, 0.1 below flush
+
+
+def span(x0, x1, y0, y1, z0, z1):
+    return bd.Pos((x0 + x1) / 2, (y0 + y1) / 2, z0) * bd.Box(abs(x1 - x0), abs(y1 - y0), z1 - z0, align=MIN_Z)
+
+
+def dovetail(hw, x0, x1, z0, t):
+    """A plate whose long edges and -X end lean in at 45 degrees above COVER_EDGE."""
+    e, k = COVER_EDGE, t - COVER_EDGE
+    yz = [bd.Vector(x0, y, z0 + z) for y, z in ((-hw, 0), (hw, 0), (hw, e), (hw - k, t), (k - hw, t), (-hw, e))]
+    xz = [bd.Vector(x, -hw, z0 + z) for x, z in ((x0, 0), (x1, 0), (x1, t), (x0 + k, t), (x0, e))]
+    return bd.extrude(bd.Face(bd.Wire.make_polygon(yz, close=True)), x1 - x0, dir=(1, 0, 0)) \
+        & bd.extrude(bd.Face(bd.Wire.make_polygon(xz, close=True)), 2 * hw, dir=(0, 1, 0))
+
+
+def click(s, out, r, t):
+    """The bump on a prong of the cover, or its hollow in the tray: `out` beyond the cover's edge."""
+    hw = BOX_Y + BOX_SHELF - COVER_GAP + out
+    return dovetail(hw, 0, 100, COVER_Z, t) & cyl(2 * r, t, CLICK_X, s * (hw - r), COVER_Z)
+
+
+def cover_body():
+    """In its place on the bead box. Two prongs run past the finger notch to the lid's end wall, so
+    the cover cannot slide open in the case; out of it, their bumps hold it."""
+    w = IW - 2 * TRAY_GAP
+    x1 = w / 2 - GRIP_IN
+    c = dovetail(BOX_Y + BOX_SHELF - COVER_GAP, -x1 + TRAY_T + COVER_GAP, w / 2 - 0.2, COVER_Z, COVER_T)
+    c -= span(x1, w, -PRONG_Y, PRONG_Y, COVER_Z - 1, COVER_Z + 9)
+    for s in (1, -1):
+        c += click(s, COVER_GAP + CLICK, CLICK_R, COVER_T)
+    for x in (44, 47, 50, 53):                  # grooves for the thumb that pushes it open
+        c -= bd.Pos(x, 0, COVER_Z + COVER_T) * bd.Rot(0, 45, 0) * bd.Box(0.8, 24, 0.8)
+    c.label, c.color = "tray_cover", "#f2c14e"
+    return c
 
 
 def contents():
@@ -369,6 +426,13 @@ def tray():
 
 
 @model
+def tray_cover():
+    part = bd.Pos(0, 0, -COVER_Z) * cover_body()
+    part.label = "tray_cover"
+    return part
+
+
+@model
 def latch():
     return latch_body()
 
@@ -376,7 +440,7 @@ def latch():
 def case_at(angle=0.0, swing=0.0, filled=True, out=0.0):
     r = lid_swing(angle, D)
     parts = [base().shape]
-    top = [lid().shape, bd.Pos(0, 0, -out) * tray_body()] + ([foam()] if filled else [])
+    top = [lid().shape, bd.Pos(0, 0, -out) * tray_body(), bd.Pos(0, 0, -out) * cover_body()] + ([foam()] if filled else [])
     for side in (1, -1):
         parts += [place_latch(latch().shape, side, swing, D),
                   screw(side, HINGE_S, RIM, True, D, "hinge"), screw(side, LATCH_S, PIVOT_Z, False, D, "pivot")]
@@ -399,5 +463,5 @@ def case_open():
 
 
 if __name__ == "__main__":
-    for m in (base, lid, lid_print, tray, latch, case_closed, case_open):
+    for m in (base, lid, lid_print, tray, tray_cover, latch, case_closed, case_open):
         m()

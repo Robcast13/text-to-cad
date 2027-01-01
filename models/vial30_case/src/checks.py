@@ -36,7 +36,7 @@ def say(ok, text):
         bad.append(text)
 
 
-base, lid, latch, tray = v.base().shape, v.lid().shape, v.latch().shape, v.tray_body()
+base, lid, latch, tray, cover = v.base().shape, v.lid().shape, v.latch().shape, v.tray_body(), v.cover_body()
 
 
 def fixed_screws():
@@ -59,7 +59,7 @@ def fit():
     say(vol(base, lid) < EPS and vol(base, tray) < EPS, "lid and tray clear of the base")
     miss = [i.label for i in items if vol(i, v.foam(0)) < 50]
     say(not miss, f"the foam strips press on every vial {miss}")
-    gap = v.PITCH / 2 - v.STRIP[1] / 2 - 7 - v.VENT_W / 2
+    gap = v.PITCH / 2 - v.STRIP[1] / 2 - max(v.VENT_ROWS) * v.VENT_DY - v.VENT_W / 2
     say(gap >= 0.3, f"vents run between the foam strips, {gap:.1f} mm from them")
     clear = v.ID / 2 - v.TRAY_GAP - v.TAB_IN - max(abs(v.POS[0][1]), abs(v.POS[-1][1])) - v.STRIP[1] / 2
     say(clear >= 0.2, f"foam strips end {clear:.2f} mm short of the snap tabs, so glue cannot stiffen them")
@@ -86,11 +86,40 @@ def tray_():
     say(strain < 2 and 2 < force < 9, f"each tab bends {v.SNAP} mm in under {force:.1f} N, at {strain:.1f} % strain")
     drop = vol(bd.Pos(0, 0, 0.19) * tray, lid) < EPS and vol(bd.Pos(0, 0, 0.5) * tray, lid) > 1
     say(drop, "the lid's ceiling backs the tray, so the vials cannot push it in")
-    cave = bd.Pos(0, 0, v.TRAY_Z + v.TRAY_T) * bd.Box(100, 50, v.GEL_H - 0.3, align=v.MIN_Z)
-    say(vol(cave, tray) < EPS and vol(cave, lid) < EPS, f"clear room for packets 100 x 50 x {v.GEL_H - 0.3:.1f} mm")
+    beads()
     x = v.IW / 2 - v.TRAY_GAP
     finger = bd.Pos(x - 4.8, 0, v.TRAY_Z - 20) * bd.Box(9, 15, 26, align=v.MIN_Z)
-    say(vol(finger, tray) < EPS and vol(finger, lid) < EPS, "a 9 mm deep, 15 mm wide fingertip fits each end notch")
+    say(vol(finger, tray) < EPS and vol(finger, lid) < EPS and vol(finger, cover) < EPS, "a 9 mm deep, 15 mm wide fingertip fits each end notch")
+
+
+def beads():
+    """The bead box and its sliding cover."""
+    w = v.IW - 2 * v.TRAY_GAP
+    x1 = w / 2 - v.GRIP_IN
+    room = v.span(-x1 + 2 * v.TRAY_T, x1 - v.TRAY_T, -v.BOX_Y, v.BOX_Y, v.TRAY_Z + v.TRAY_T, v.COVER_Z)
+    say(vol(room, tray) < EPS and vol(room, cover) < EPS, f"clear room for {room.volume / 1000:.1f} cm3 of beads")
+    at = {k: round(sum(vol(q, p) for p in (tray, lid)), 2) for k, q in
+          (("seated", cover), ("lifted 0.1", bd.Pos(0, 0, 0.1) * cover))}
+    say(max(at.values()) < EPS, f"the cover sits free in the tray and the lid {at}")
+    say(vol(bd.Pos(0, 0, 0.5) * cover, tray) > 1 and vol(bd.Pos(0.6, 0, 0) * cover, lid) > 1
+        and vol(bd.Pos(-0.5, 0, 0) * cover, tray) > 1, "in the case the cover can neither lift nor slide")
+    # a 1.2 mm ball finds no way out: cover gap and slots are both narrower
+    say(max(v.VENT_W, 2 * v.COVER_GAP) < 1.2, f"slots {v.VENT_W} mm wide hold beads of 1.5 mm and up")
+    bumps = None
+    for s in (1, -1):
+        b = v.click(s, v.COVER_GAP + v.CLICK, v.CLICK_R, v.COVER_T)
+        bumps = b if bumps is None else bumps + b
+    plain = cover - (bumps - v.dovetail(v.BOX_Y + v.BOX_SHELF - v.COVER_GAP, -90, 90, v.COVER_Z, v.COVER_T))
+    steps = (0, 1, 2, 4, 6, 10, 20, 40, 70, 100, 128)
+    run = {d: round(vol(bd.Pos(d, 0, 0) * plain, tray), 2) for d in steps}
+    say(max(run.values()) < EPS, f"the cover slides out along the tray {run}")
+    say(vol(bd.Pos(3, 0, 0) * cover, tray) > 0.1, f"its bumps click: {vol(bd.Pos(3, 0, 0) * cover, tray):.2f} mm3 in the way 3 mm out")
+    wide, ln = v.BOX_Y + v.BOX_SHELF - v.COVER_GAP - v.PRONG_Y - 0.5, v.CLICK_X - x1
+    force = 3 * 2000 * v.COVER_T * wide ** 3 / 12 * v.CLICK / ln ** 3
+    strain = 1.5 * v.CLICK * wide / ln ** 2 * 100
+    say(3 < force < 15 and strain < 3, f"each prong bends {v.CLICK} mm in under {force:.0f} N, at {strain:.1f} % strain")
+    turned = bd.Rot(0, 0, 180) * bd.Compound([tray, cover])
+    say(vol(turned, lid) < EPS, "the tray also fits the lid turned end for end")
 
 
 def sum_boxes():
@@ -191,7 +220,7 @@ def screws():
 
 
 def parts():
-    for m, name in ((v.base, "base"), (v.lid_print, "lid_print"), (v.tray, "tray"), (v.latch, "latch")):
+    for m, name in ((v.base, "base"), (v.lid_print, "lid_print"), (v.tray, "tray"), (v.tray_cover, "tray_cover"), (v.latch, "latch")):
         s = m().shape
         b = s.bounding_box().size
         say(len(s.solids()) == 1 and s.is_valid and b.X <= 235 and b.Y <= 255 and b.Z <= 255,
