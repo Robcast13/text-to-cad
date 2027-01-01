@@ -1,17 +1,20 @@
-"""A latching case for 120 3 mL vials, with a loose-bead desiccant chamber in the lid.
+"""A latching case for 120 3 mL vials in two stacking inserts, with a desiccant chamber in the lid.
 
 Units: millimetres. Assembly frame: +Z up, the base's floor on z=0, the hinges on -X and the
-latches on +X. The vials stand in a 10 x 12 hex-packed rack that is one piece with the base. The
-lid's top holds the desiccant beads in nine cells behind a slotted cover, which tucks under the
-hinge-side wall and snaps in at the latch side. A lip gasket sits in the base's rim.
+latches on +X. The vials stand in two identical lift-out inserts of 60, hex packed 6 x 10. An insert
+carries the next one on its end walls, clear of the vials: studs on its corners enter sockets under
+the one above, and the base's floor has the same four studs. It fits either way round. The lid's top
+holds the desiccant beads in six cells behind a slotted cover, which tucks under the hinge-side wall
+and snaps in at the latch side; vents through the inserts' ends carry the air down to the lower one.
+A lip gasket sits in the base's rim.
 
-Cases stack: four feet press into the base's underside and drop into sockets in the lid below. They
-are parts of their own because the base and the lid both print flat on the very faces that meet.
+Cases stack too: four feet press into the base's underside and drop into sockets in the lid below.
+They are parts of their own because the base and the lid both print flat on the very faces that meet.
 
 Each part's own model stands as it prints, with no supports. Every joint (two hinges, two latch
-pivots, two latch catches) takes the same pin, so the case needs no hardware; M5 screws fit too.
+pivots, two latch catches) turns on an M3 x 30 screw with a lock nut: six of each.
 
-Check: cad model dfm "$ID" --build-volume 256x256x256
+Check: cad model dfm "$ID" --build-volume 220x220x220
 """
 import math
 
@@ -27,12 +30,26 @@ import build123d as bd
 VIAL_D = model.param("vial_diameter", 17.0, min=14, max=24, unit="mm")
 CLEAR_H = model.param("max_vial_height", 42.0, min=36, max=60, unit="mm")
 FIT = model.param("pocket_clearance", 0.6, min=0.2, max=1.5, unit="mm")  # on the diameter
+SCREW_D = model.param("screw_diameter", 3.0, min=3, max=5, unit="mm")  # the hinge and latch screws
 POCKET_DEPTH = model.param("pocket_depth", 20.0, min=12, max=24, unit="mm")
 BEAD_DEPTH = model.param("bead_chamber_depth", 8.0, min=5, max=20, unit="mm")
 
-COLS, ROWS = 10, 12
+COLS, ROWS, LAYERS = 6, 10, 2   # an insert's rack, and how many inserts the case holds
 WEB = 1.6                       # plastic between two pockets at their closest
-MARGIN = 1.0                    # from the outermost pocket to the cavity wall
+MARGIN = 1.2                    # from the outermost pocket to the insert's side
+
+# An insert: the rack, and past each end of it a wall that carries the next insert. The space
+# between is for fingertips, which hook under the wall's lip to lift it out.
+INSERT_FIT = 0.6                # around the insert in the case
+INSERT_FLOOR = 2.0
+END = 15.0                      # from the last pocket to the insert's end
+END_WALL = 3.0
+LIP = 3.0
+HEADROOM = 0.4                  # between the tallest vial and the insert above
+POST_X, POST_W, POST_INSET = 53.0, 13.0, 6.3      # a corner post's centre and width, and its inset
+STUD_D, STUD_H, STUD_TIP = 8.4, 2.5, 1.5          # on a post's top; its tip is a 45 degree chamfer
+BOSS_H = 6.2                    # the same stud on the base's floor, tall enough to take a foot's peg
+SOCKET_D, SOCKET_L = 9.2, 5.2   # under each post: straight, then closed by a 45 degree cone
 
 FLOOR = 2.4
 WALL = 3.0
@@ -43,7 +60,7 @@ CORNER = 8.0                    # the cavity's corner radius; every outline is o
 LAND_IN, GROOVE_W, LAND_OUT = 2.0, 3.2, 2.4
 GROOVE_DEPTH = 3.0
 RIM_STRAIGHT = 4.5              # above it the rim flares back to the wall at 45 degrees
-RIM_Z = 29.0                    # the base's rim
+RIM_Z = 66.0                    # the base's rim: low enough to reach the top insert, and to open flat
 RIM_GAP = 0.4                   # the lid's rim stands this far off it, held by the latches
 
 COVER_T = 2.4
@@ -53,11 +70,11 @@ LEDGE = 3.0                     # the cover rests on this, and on the ribs
 RIB = 1.6
 BEAD_SLOT = (1.6, 16.0)         # narrower than the smallest bead, 2 mm
 
-PIN_D = 5.0
-LUG_R = 5.5
-LUG_W, MID_W, SIDE_GAP = 6.0, 18.0, 0.4
+LUG_R = 4.5
+LUG_W, MID_W, SIDE_GAP = 4.5, 12.4, 0.4
 STACK = 2 * LUG_W + MID_W + 2 * SIDE_GAP
-HOLE_LUG, HOLE_MID = 5.4, 5.5   # the pin presses in the lug by its head and turns in the middle
+HOLE_LUG, HOLE_MID = SCREW_D + 0.4, SCREW_D + 0.5   # the middle one turns on the screw
+SCREW_L = 30.0                  # drawn at this; the joint is 22.2 mm wide, and a longer screw only stands out further
 HARDWARE_Y = 62.0               # hinges and latches, either side of the middle
 LATCH_DROP = 13.5               # from the latch's pivot to its catch
 OVER_CENTER = 0.5               # the catch stands outboard of the pivot, so tension holds it shut
@@ -66,34 +83,40 @@ DETENT = 0.35
 SNAP_Y, SNAP_L, SNAP_STRIP = 58.0, 50.0, 2.4
 TONGUES_Y, TONGUE_W = (-62.0, 0.0, 62.0), 20.0
 
-# A stacking foot: a peg pressed in the base, and a nose that drops in the socket of the lid below.
-PEG_D, PEG_L, PEG_HOLE = 7.0, 8.0, 7.05
+# A foot: a peg pressed in the base, and a nose that drops in the socket of the lid below.
+PEG_D, PEG_L, PEG_HOLE = 5.0, 5.5, 5.05
 NOSE_D, NOSE_STRAIGHT, NOSE_CONE = 11.0, 1.6, 2.6
 SOCKET_FIT = 0.3
-FOOT_INSET = 5.6                # from the cavity wall to a foot's axis
+
+CELLS = (2, 3)                  # the bead chamber's cells, across and along
 
 # Derived.
 POCKET_D = VIAL_D + FIT
 PITCH = POCKET_D + WEB
 ROW_PITCH = PITCH * math.sqrt(3) / 2
-HX = (COLS - 1) / 2 * PITCH + PITCH / 4 + POCKET_D / 2 + MARGIN   # the cavity's half sizes
-HY = (ROWS - 1) / 2 * ROW_PITCH + POCKET_D / 2 + MARGIN
+FIELD_X = (COLS - 1) / 2 * PITCH + PITCH / 4 + POCKET_D / 2       # the rack's half sizes
+FIELD_Y = (ROWS - 1) / 2 * ROW_PITCH + POCKET_D / 2
+HX = FIELD_X + MARGIN + INSERT_FIT                                # the cavity's half sizes
+HY = FIELD_Y + END + INSERT_FIT
+POST_Y = HY - INSERT_FIT - POST_INSET
+INSERT_H = INSERT_FLOOR + CLEAR_H + HEADROOM                      # from one insert's floor to the next
 RIM = LAND_IN + GROOVE_W + LAND_OUT                               # the rim's width outside the cavity
 LID_RIM_Z = RIM_Z + RIM_GAP
-COVER_Z = FLOOR + CLEAR_H                                         # the cover's face over the vials
+COVER_Z = FLOOR + LAYERS * INSERT_H + STUD_H + 0.5                # the cover's face over the top insert
 SEAT_Z = COVER_Z + COVER_T                                        # its other face, on the ledge
 TOP_Z = SEAT_Z + BEAD_DEPTH + LID_TOP
-PIN_X = HX + RIM + LUG_R + 0.5
+PIVOT_X = HX + RIM + LUG_R + 0.5
 HINGE_Z = RIM_Z + RIM_GAP / 2
 PIVOT_Z = LID_RIM_Z + LUG_R + 1.1
-CATCH_X, CATCH_Z = PIN_X + OVER_CENTER, PIVOT_Z - LATCH_DROP
-PIN_FLAT = 0.45                 # shaved off the pin so it prints lying down
-
-SHELL, ACCENT, SEAL = "#dfe3e6", "#2f6fb5", "#1f6fd0"
+CATCH_X, CATCH_Z = PIVOT_X + OVER_CENTER, PIVOT_Z - LATCH_DROP
+# The lid's far wall swings in an arc over the top insert: at the studs' height it has come this far in.
+STUDS_UP, FAR_WALL = FLOOR + LAYERS * INSERT_H + STUD_H - HINGE_Z, PIVOT_X + HX
+SWING_IN = FAR_WALL - math.sqrt(FAR_WALL ** 2 - STUDS_UP ** 2)
+SHELL, ACCENT, SEAL, STEEL = "#dfe3e6", "#2f6fb5", "#1f6fd0", "#8d9399"
 
 
 def pocket_centres():
-    """Every vial's axis, a row at a time; alternate rows step by half a pitch."""
+    """An insert's vial axes, a row at a time; alternate rows step by half a pitch."""
     return [
         ((c - (COLS - 1) / 2) * PITCH + (PITCH / 4 if r % 2 else -PITCH / 4), (r - (ROWS - 1) / 2) * ROW_PITCH)
         for r in range(ROWS)
@@ -119,7 +142,7 @@ def rod(x, z, radius, y0, y1):
 
 
 def lug(side, x, z, flat_z, gusset, y0, y1):
-    """A pin's lug on the wall at `side` (+1 or -1). `gusset` is the way the wall runs to that
+    """A screw's lug on the wall at `side` (+1 or -1). `gusset` is the way the wall runs to that
     part's bed: -1 down for the base, +1 up for the lid. It reaches the wall at 45 degrees there and
     is level with flat_z on the other face."""
     k = LUG_R / math.sqrt(2)
@@ -143,13 +166,14 @@ def up_cone(r0, r1, height):
     return bd.Cone(r0, r1, height, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
 
 
-def feet_centres():
-    """Four feet, each at the end of a row that stops short of the wall, so its peg is in solid
-    plastic between the vials: the outermost such row at each corner."""
-    def at(side, row):
-        return side * (HX - FOOT_INSET), (row - (ROWS - 1) / 2) * ROW_PITCH
+def post_centres():
+    """An insert's corner posts, the base's studs and the case's feet all stand on these."""
+    return [(sx * POST_X, sy * POST_Y) for sx in (1, -1) for sy in (1, -1)]
 
-    return [at(1, 0), at(1, ROWS - 2), at(-1, 1), at(-1, ROWS - 1)]
+
+def stud(height):
+    r = STUD_D / 2
+    return up_cylinder(r, height - STUD_TIP) + bd.Pos(0, 0, height - STUD_TIP) * up_cone(r, r - STUD_TIP, STUD_TIP)
 
 
 def socket():
@@ -185,30 +209,66 @@ def base_body():
     body = shell + rim_block(RIM_Z, -1)
     for y in (-HARDWARE_Y, HARDWARE_Y):
         for y0, y1 in outer_lugs(y):
-            body += lug(-1, PIN_X, HINGE_Z, RIM_Z, -1, y0, y1)
+            body += lug(-1, PIVOT_X, HINGE_Z, RIM_Z, -1, y0, y1)
             body += lug(1, CATCH_X, CATCH_Z, CATCH_Z + LUG_R, -1, y0, y1)
 
-    rack_top = FLOOR + POCKET_DEPTH
-    lead = 0.4
-    pocket = bd.Cylinder(POCKET_D / 2, POCKET_DEPTH + 1, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
-    pocket += bd.Pos(0, 0, POCKET_DEPTH - lead) * bd.Cone(
-        POCKET_D / 2, POCKET_D / 2 + lead + 0.1, lead + 0.1, align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN))
     groove = slab(LAND_IN + GROOVE_W, RIM_Z - GROOVE_DEPTH, RIM_Z + 1) - slab(LAND_IN, RIM_Z - GROOVE_DEPTH - 1, RIM_Z + 2)
-    # The cavity over the rack comes out first, then the groove, the pockets and the pin holes.
     # The cavity and the groove stop at the rim; the hinge lugs stand above it, outside both.
-    body -= slab(0, rack_top, RIM_Z + 1)
+    body -= slab(0, FLOOR, RIM_Z + 1)
     body -= groove
-    body -= [bd.Pos(x, y, FLOOR) * pocket for x, y in pocket_centres()]
+    for x, y in post_centres():
+        body += bd.Pos(x, y, FLOOR - 0.5) * stud(BOSS_H + 0.5)
     holes = []
     for y in (-HARDWARE_Y, HARDWARE_Y):
-        holes.append(rod(-PIN_X, HINGE_Z, HOLE_LUG / 2, y - STACK, y + STACK))
+        holes.append(rod(-PIVOT_X, HINGE_Z, HOLE_LUG / 2, y - STACK, y + STACK))
         holes.append(rod(CATCH_X, CATCH_Z, HOLE_LUG / 2, y - STACK, y + STACK))
     # The peg holes end in a 45 degree cone, so they close over without support.
     peg = PEG_HOLE / 2
-    peg_hole = up_cylinder(peg, PEG_L + 0.4) + bd.Pos(0, 0, PEG_L + 0.4) * up_cone(peg, 1.5, peg - 1.5)
-    holes += [bd.Pos(x, y, 0) * peg_hole for x, y in feet_centres()]
+    peg_hole = up_cylinder(peg, PEG_L + 0.4) + bd.Pos(0, 0, PEG_L + 0.4) * up_cone(peg, 1.0, peg - 1.0)
+    holes += [bd.Pos(x, y, 0) * peg_hole for x, y in post_centres()]
     body -= holes
     return body
+
+
+def insert_body():
+    """An insert standing on its floor, as it prints."""
+    hx, hy = HX - INSERT_FIT, HY - INSERT_FIT
+
+    def outline(z0, z1):
+        return slab(-INSERT_FIT, z0, z1)
+
+    rack_end = FIELD_Y + MARGIN
+    inner = hy - END_WALL
+    block_h = INSERT_FLOOR + POCKET_DEPTH
+    body = outline(0, INSERT_FLOOR)
+    body += outline(0, block_h) & bd.Pos(0, 0, block_h / 2) * bd.Box(2 * hx, 2 * rack_end, block_h)
+    # The posts stand inside the insert's outline and, corners included, inside the lid's swing.
+    swept = bd.RectangleRounded(2 * (HX - SWING_IN - INSERT_FIT), 2 * HY, CORNER)
+    upright = outline(0, INSERT_H) & bd.extrude(swept, INSERT_H)
+    ends = []
+    for side in (-1, 1):
+        # The wall between the posts, with the lip on its inside leaning out at 45 degrees.
+        wall = [(hy, 0), (hy, INSERT_H), (inner - LIP, INSERT_H), (inner - LIP, INSERT_H - 1.5), (inner, INSERT_H - 1.5 - LIP), (inner, 0)]
+        face = bd.make_face(bd.Polyline(*[(0, side * y, z) for y, z in wall], close=True))
+        ends.append(bd.Pos(-POST_X, 0, 0) * bd.extrude(face, 2 * POST_X, dir=(1, 0, 0)))
+        for x in (-POST_X, POST_X):
+            reach = hy - rack_end + 1.0                     # into the rack's block, which it joins
+            ends.append(upright & bd.Pos(x, side * (hy - reach / 2), INSERT_H / 2) * bd.Box(POST_W, reach, INSERT_H))
+    for part in ends:
+        body += part
+    for x, y in post_centres():
+        body += bd.Pos(x, y, INSERT_H - 0.5) * stud(STUD_H + 0.5)
+
+    lead = 0.4
+    pocket = up_cylinder(POCKET_D / 2, INSERT_H)
+    pocket += bd.Pos(0, 0, POCKET_DEPTH - lead) * up_cone(POCKET_D / 2, POCKET_D / 2 + lead + 0.1, lead + 0.1)
+    body -= [bd.Pos(x, y, INSERT_FLOOR) * pocket for x, y in pocket_centres()]
+    r = SOCKET_D / 2
+    seat = up_cylinder(r, SOCKET_L) + bd.Pos(0, 0, SOCKET_L) * up_cone(r, 2.4, r - 2.4)
+    vent = bd.extrude(bd.SlotOverall(24.0, 6.0), INSERT_FLOOR + 1, both=True)
+    cuts = [bd.Pos(x, y, 0) * seat for x, y in post_centres()]
+    cuts += [bd.Pos(x, side * (rack_end + inner) / 2, 0) * vent for side in (-1, 1) for x in (-29, 0, 29)]
+    return body - cuts
 
 
 def tongue_outline(grow=0.0):
@@ -233,8 +293,15 @@ def on_cover_edge(side, outline):
     return [(side * (edge + out), SEAT_Z - up) for out, up in outline]
 
 
-def rib_lines(half):
-    return (-half / 3, half / 3)
+def cells(half, count):
+    """One side's bead cells as (centre, width): `count` of them, a rib apart."""
+    width = (2 * (half - LEDGE) - (count - 1) * RIB) / count
+    return [((i - (count - 1) / 2) * (width + RIB), width) for i in range(count)]
+
+
+def rib_lines(half, count):
+    """Where the ribs between them stand."""
+    return [centre + (width + RIB) / 2 for centre, width in cells(half, count)[:-1]]
 
 
 def lid_closed():
@@ -243,28 +310,28 @@ def lid_closed():
     shell = shell.chamfer(EDGE, None, shell.faces().sort_by(bd.Axis.Z)[-1].edges())
     body = shell + rim_block(LID_RIM_Z, 1)
     for y in (-HARDWARE_Y, HARDWARE_Y):
-        body += lug(-1, PIN_X, HINGE_Z, LID_RIM_Z, 1, y - MID_W / 2, y + MID_W / 2)
+        body += lug(-1, PIVOT_X, HINGE_Z, LID_RIM_Z, 1, y - MID_W / 2, y + MID_W / 2)
         for y0, y1 in outer_lugs(y):
-            body += lug(1, PIN_X, PIVOT_Z, PIVOT_Z - LUG_R, 1, y0, y1)
+            body += lug(1, PIVOT_X, PIVOT_Z, PIVOT_Z - LUG_R, 1, y0, y1)
     body -= slab(0, LID_RIM_Z - 1, SEAT_Z)
 
     beads = slab(-LEDGE, SEAT_Z - 1, SEAT_Z + BEAD_DEPTH)
     mid = SEAT_Z + BEAD_DEPTH / 2
-    beads -= [bd.Pos(x, 0, mid) * bd.Box(RIB, 2 * HY, BEAD_DEPTH + 4) for x in rib_lines(HX)]
-    beads -= [bd.Pos(0, y, mid) * bd.Box(2 * HX, RIB, BEAD_DEPTH + 4) for y in rib_lines(HY)]
+    beads -= [bd.Pos(x, 0, mid) * bd.Box(RIB, 2 * HY, BEAD_DEPTH + 4) for x in rib_lines(HX, CELLS[0])]
+    beads -= [bd.Pos(0, y, mid) * bd.Box(2 * HX, RIB, BEAD_DEPTH + 4) for y in rib_lines(HY, CELLS[1])]
     # Each socket stands in a boss of its own, so it never opens into the beads.
     deep = NOSE_STRAIGHT + NOSE_CONE + 0.7 + 1.6
-    beads -= [bd.Pos(x, y, TOP_Z - deep) * up_cylinder(NOSE_D / 2 + SOCKET_FIT + 1.8, deep) for x, y in feet_centres()]
+    beads -= [bd.Pos(x, y, TOP_Z - deep) * up_cylinder(NOSE_D / 2 + SOCKET_FIT + 1.8, deep) for x, y in post_centres()]
     body -= beads
-    body -= [bd.Pos(x, y, TOP_Z) * socket() for x, y in feet_centres()]
+    body -= [bd.Pos(x, y, TOP_Z) * socket() for x, y in post_centres()]
 
     side = 0.3
     cuts = [prism(on_cover_edge(-1, tongue_outline(0.3)), y - TONGUE_W / 2 - side, y + TONGUE_W / 2 + side)
             for y in TONGUES_Y]
     cuts += [prism(on_cover_edge(1, snap_outline(0.25)), y - 8 - side, y + 8 + side) for y in (-SNAP_Y, SNAP_Y)]
     for y in (-HARDWARE_Y, HARDWARE_Y):
-        cuts.append(rod(-PIN_X, HINGE_Z, HOLE_MID / 2, y - STACK, y + STACK))
-        cuts.append(rod(PIN_X, PIVOT_Z, HOLE_LUG / 2, y - STACK, y + STACK))
+        cuts.append(rod(-PIVOT_X, HINGE_Z, HOLE_MID / 2, y - STACK, y + STACK))
+        cuts.append(rod(PIVOT_X, PIVOT_Z, HOLE_LUG / 2, y - STACK, y + STACK))
     return body - cuts
 
 
@@ -289,10 +356,10 @@ def cover_closed():
     width, length = BEAD_SLOT
     mid = COVER_Z + COVER_T / 2
     slot = bd.extrude(bd.SlotOverall(length, width, rotation=90), COVER_T + 2, both=True)
-    cells_x, cells_y = ([i * (half / 3 + RIB / 2 + half - LEDGE) / 2 for i in (-1, 0, 1)] for half in (HX, HY))
     plate -= [
-        bd.Pos(cx + (i - 3.5) * 7.0, cy + j * 20.0, mid) * slot
-        for cx in cells_x for cy in cells_y for i in range(8) for j in (-1, 0, 1)
+        bd.Pos(cx + (i - (across - 1) / 2) * 7.0, cy + j * 20.0, mid) * slot
+        for cx, wx in cells(HX, CELLS[0]) for cy, _ in cells(HY, CELLS[1])
+        for across in (int((wx - 14) / 7) + 1,) for i in range(across) for j in (-1, 0, 1)
     ]
     # The slot that frees each snap's strip to flex.
     flex = bd.extrude(bd.SlotOverall(SNAP_L, 1.6, rotation=90), COVER_T + 2, both=True)
@@ -302,42 +369,40 @@ def cover_closed():
 
 def clasp_closed():
     """One latch arm, centred on y=0, where it stands closed."""
-    inner = CATCH_X + PIN_D / 2 + 0.5
-    outer = inner + 3.0
-    seat = CATCH_Z - PIN_D / 2
+    inner = CATCH_X + SCREW_D / 2 + 0.5
+    outer = inner + 3.4
+    seat = CATCH_Z - SCREW_D / 2
     lip = seat + DETENT
     under = seat - 3.2
     k = LUG_R / math.sqrt(2)
-    shoulder = PIVOT_Z + 2 * k - (outer - PIN_X)     # where the barrel's 45 degree tangent meets the arm
+    shoulder = PIVOT_Z + 2 * k - (outer - PIVOT_X)     # where the barrel's 45 degree tangent meets the arm
     outline = [
-        (PIN_X, PIVOT_Z), (PIN_X + k, PIVOT_Z + k), (outer, shoulder), (outer, lip - 1.5),
+        (PIVOT_X, PIVOT_Z), (PIVOT_X + k, PIVOT_Z + k), (outer, shoulder), (outer, lip - 1.5),
         (outer + 4.4, lip - 12.0), (outer + 1.6, lip - 13.0), (inner, under), (CATCH_X - 3.4, under),
         (CATCH_X - 3.4, lip - 0.6), (CATCH_X - 2.8, lip), (inner, lip), (inner, PIVOT_Z),
     ]
     half = MID_W / 2
     arm = prism(outline, -half, half)
     # Round where the load turns (inside the hook, under it) and where a thumb goes.
-    for x, z, radius in ((inner, lip, 1.5), (inner, under, 1.5), (outer, lip - 1.5, 6.0),
+    for x, z, radius in ((inner, lip, 1.0), (inner, under, 1.5), (outer, lip - 1.5, 6.0),
                          (outer + 4.4, lip - 12.0, 1.2), (outer + 1.6, lip - 13.0, 1.2),
                          (CATCH_X - 3.4, under, 1.0)):
         near = [e for e in arm.edges().filter_by(bd.Axis.Y)
                 if abs(e.center().X - x) < 1e-4 and abs(e.center().Z - z) < 1e-4]
         assert len(near) == 1
         arm = arm.fillet(radius, near)
-    arm += rod(PIN_X, PIVOT_Z, LUG_R, -half, half)
-    pocket = PIN_D / 2 + 0.2
-    return arm - [rod(PIN_X, PIVOT_Z, HOLE_MID / 2, -half - 1, half + 1),
+    arm += rod(PIVOT_X, PIVOT_Z, LUG_R, -half, half)
+    pocket = SCREW_D / 2 + 0.2
+    return arm - [rod(PIVOT_X, PIVOT_Z, HOLE_MID / 2, -half - 1, half + 1),
                   rod(CATCH_X, seat + pocket, pocket, -half - 1, half + 1)]
 
 
-def pin_body():
-    """A joint's pin, lying on its flat as it prints, along Y with its head at -Y."""
-    z = PIN_D / 2 - PIN_FLAT
+def screw_body():
+    """A joint's screw and lock nut along Y, its head at -Y: a plain shape to check the room with."""
     half = STACK / 2
-    shaft = rod(0, z, PIN_D / 2, -half - 1, half)
-    shaft = shaft.chamfer(0.6, None, shaft.faces().sort_by(bd.Axis.Y)[-1].edges())
-    body = shaft + rod(0, z, HOLE_LUG / 2 - 0.025, -half - 1, -half + LUG_W - 1) + rod(0, z, 4.2, -half - 2.4, -half)
-    return body - bd.Pos(0, 0, -10) * bd.Box(40, 2 * STACK, 20)
+    head, nut, nut_h = 1.85 * SCREW_D, 2.1 * SCREW_D, 1.35 * SCREW_D   # the nut across its corners
+    return (rod(0, 0, SCREW_D / 2, -half - 1, SCREW_L - half) + rod(0, 0, head / 2, -half - SCREW_D, -half)
+            + rod(0, 0, nut / 2, half, half + nut_h))
 
 
 def gasket_free():
@@ -380,7 +445,7 @@ def cover_to_bed():
 
 
 def clasp_to_bed():
-    return bd.Rot(-90, 0, 0) * bd.Pos(-PIN_X, -MID_W / 2, -CATCH_Z)
+    return bd.Rot(-90, 0, 0) * bd.Pos(-PIVOT_X, -MID_W / 2, -CATCH_Z)
 
 
 def gasket_to_bed():
@@ -389,12 +454,19 @@ def gasket_to_bed():
 
 @model
 def base():
-    """120 pockets in one piece with the box."""
     body = base_body()
     assert len(body.solids()) == 1
-    bores = [f for f in body.faces().filter_by(bd.GeomType.CYLINDER) if abs((f.radius or 0) - POCKET_D / 2) < 1e-6]
-    assert len(bores) == COLS * ROWS == 120, f"{len(bores)} pockets"
     return finish(body, "base", SHELL, petg())
+
+
+@model
+def insert():
+    """Print two. Each holds 60 vials and stacks on the other, in the case or out of it."""
+    body = insert_body()
+    assert len(body.solids()) == 1
+    bores = [f for f in body.faces().filter_by(bd.GeomType.CYLINDER) if abs((f.radius or 0) - POCKET_D / 2) < 1e-6]
+    assert len(bores) == COLS * ROWS == 60, f"{len(bores)} pockets"
+    return finish(body, "insert", SHELL, petg())
 
 
 @model
@@ -418,9 +490,9 @@ def clasp():
 
 
 @model
-def pin():
-    """Print six."""
-    return finish(pin_body(), "pin", ACCENT, petg())
+def screw():
+    """A screw and its lock nut, to check the joints with. Bought, not printed: six."""
+    return finish(screw_body(), "screw", STEEL, metals.stainless(), on_bed=False)
 
 
 @model
@@ -431,12 +503,10 @@ def foot():
 
 @model
 def small_parts():
-    """The two clasps, six pins and four feet on one plate."""
-    one_clasp, one_pin = clasp(), pin()
+    """The two clasps and four feet on one plate."""
+    one_clasp, one_foot = clasp(), foot()
     plate = [placed(one_clasp, bd.Pos(i * 24, 0, 0), f"clasp_{i + 1}") for i in range(2)]
-    plate += [placed(one_pin, bd.Pos(-10 + i * 13, -45, 0), f"pin_{i + 1}") for i in range(6)]
-    one_foot = foot()
-    plate += [placed(one_foot, bd.Pos(-8 + i * 18, 42, 0), f"foot_{i + 1}") for i in range(4)]
+    plate += [placed(one_foot, bd.Pos(-8 + i * 18, 30, 0), f"foot_{i + 1}") for i in range(4)]
     return bd.Compound(children=plate, label="small_parts")
 
 
@@ -470,11 +540,10 @@ def case_parts():
     top = placed(lid(), flip_to_bed().inverse(), "lid")
     cover = placed(desiccant_cover(), cover_to_bed().inverse(), "desiccant_cover")
     seal = placed(gasket(), gasket_to_bed().inverse(), "gasket")
-    lift = PIN_D / 2 - PIN_FLAT                       # the pin's axis over the bed
-    one_pin, one_clasp = pin(), clasp()
+    one_screw, one_clasp, one_insert = screw(), clasp(), insert()
 
     down = (0, -1, 0)                                 # a positive angle opens
-    hinge = bd.RevoluteJoint("lid", bottom, axis=bd.Axis((-PIN_X, 0, HINGE_Z), down), angular_range=(0, 180))
+    hinge = bd.RevoluteJoint("lid", bottom, axis=bd.Axis((-PIVOT_X, 0, HINGE_Z), down), angular_range=(0, 180))
     bd.RigidJoint("lid", top, hinge.location)
     hinge.connect_to(top.joints["lid"], angle=0)
 
@@ -484,19 +553,18 @@ def case_parts():
 
     ride(cover, "cover_seat")
     parts = [bottom, top, cover, seal]
+    parts += [placed(one_insert, bd.Pos(0, 0, FLOOR + i * INSERT_H), f"insert_{i + 1}") for i in range(LAYERS)]
     one_foot = foot()
-    for i, (x, y) in enumerate(feet_centres()):
+    for i, (x, y) in enumerate(post_centres()):
         parts.append(placed(one_foot, bd.Pos(x, y, -NOSE_CONE - NOSE_STRAIGHT), f"foot_{i + 1}"))
     for name, y in (("left", -HARDWARE_Y), ("right", HARDWARE_Y)):
-        for where, x, z in (("hinge", -PIN_X, HINGE_Z), ("catch", CATCH_X, CATCH_Z), ("latch", PIN_X, PIVOT_Z)):
-            # The catch's flat faces the box, clear of the clasp's seat.
-            turn = bd.Rot(0, 90, 0) if where == "catch" else bd.Location()
-            part = placed(one_pin, bd.Pos(x, y, z) * turn * bd.Pos(0, 0, -lift), f"{where}_pin_{name}")
+        for where, x, z in (("hinge", -PIVOT_X, HINGE_Z), ("catch", CATCH_X, CATCH_Z), ("latch", PIVOT_X, PIVOT_Z)):
+            part = placed(one_screw, bd.Pos(x, y, z), f"{where}_screw_{name}")
             if where == "latch":
-                ride(part, f"latch_pin_{name}")
+                ride(part, f"latch_screw_{name}")
             parts.append(part)
         arm = placed(one_clasp, bd.Pos(0, y, 0) * clasp_to_bed().inverse(), f"clasp_{name}")
-        swing = bd.RevoluteJoint(f"latch_{name}", top, axis=bd.Axis((PIN_X, y, PIVOT_Z), down), angular_range=(0, 120))
+        swing = bd.RevoluteJoint(f"latch_{name}", top, axis=bd.Axis((PIVOT_X, y, PIVOT_Z), down), angular_range=(0, 120))
         bd.RigidJoint(f"latch_{name}", arm, swing.location)
         swing.connect_to(arm.joints[f"latch_{name}"], angle=0)
         parts.append(arm)
@@ -515,18 +583,32 @@ def with_motion(assembly):
 
 @model
 def peptide_vial_case():
-    """The case, empty."""
+    """The case with its two inserts, and no vials."""
     return with_motion(bd.Compound(children=case_parts(), label="peptide_vial_case"))
+
+
+def vials_at(z, layer):
+    """One insert's 60 vials, the insert standing at z."""
+    one = vial()
+    return bd.Compound(
+        children=[placed(one, bd.Pos(x, y, z + INSERT_FLOOR), f"vial_{i + 1:02d}") for i, (x, y) in enumerate(pocket_centres())],
+        label=f"vials_{layer + 1}")
 
 
 @model
 def peptide_vial_case_loaded():
     """The case with its 120 vials."""
-    one = vial()
-    vials = [placed(one, bd.Pos(x, y, FLOOR), f"vial_{i + 1:03d}") for i, (x, y) in enumerate(pocket_centres())]
-    assert len(vials) == 120
-    rack = bd.Compound(children=vials, label="vials")
-    return with_motion(bd.Compound(children=[*case_parts(), rack], label="peptide_vial_case_loaded"))
+    layers = [vials_at(FLOOR + i * INSERT_H, i) for i in range(LAYERS)]
+    assert sum(len(layer.children) for layer in layers) == 120
+    return with_motion(bd.Compound(children=[*case_parts(), *layers], label="peptide_vial_case_loaded"))
+
+
+@model
+def inserts_stacked():
+    """The two inserts out of the case, full, one on the other."""
+    one = insert()
+    children = [placed(one, bd.Pos(0, 0, i * INSERT_H), f"insert_{i + 1}") for i in range(LAYERS)]
+    return bd.Compound(children=children + [vials_at(i * INSERT_H, i) for i in range(LAYERS)], label="inserts_stacked")
 
 
 @model
@@ -541,4 +623,5 @@ def peptide_vial_case_stacked():
 if __name__ == "__main__":
     peptide_vial_case()
     peptide_vial_case_stacked()
+    inserts_stacked()
     peptide_vial_case_loaded()
