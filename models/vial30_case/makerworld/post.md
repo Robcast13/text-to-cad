@@ -28,8 +28,8 @@ YOU ALSO NEED
 - Loose silica gel beads
 
 PRINTING
-- Plate 1: base, tray and both latches, PETG, about 6.5 h, 195 g
-- Plate 2: lid and tray cover, PETG, about 2.6 h, 79 g
+- Plate 1: base, tray, tray cover and both latches, PETG, about 6.7 h, 203 g
+- Plate 2: lid, PETG, about 2.3 h, 70 g
 - 0.4 mm nozzle, 0.2 mm layers, 4 walls, 15% gyroid (latches 100%)
 - Textured PEI plate, no supports
 - Use PETG for the latches, tray and cover. They have to flex, and PLA can snap.
